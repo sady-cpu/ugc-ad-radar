@@ -84,8 +84,11 @@ def claude_classify(ad: dict, model: str) -> dict | None:
 
 def classify(ad: dict, cfg: dict, cache: dict) -> dict:
     """Returns {'ugc_score', 'style', 'hook', 'method'}; uses/updates cache (ad_id -> result)."""
-    if ad["ad_id"] in cache:
-        return cache[ad["ad_id"]]
+    hit = cache.get(ad["ad_id"])
+    claude_on = cfg["ugc"].get("use_claude") and os.environ.get("ANTHROPIC_API_KEY")
+    # reuse a cached answer, unless it was only a text guess and Claude is now available
+    if hit and (hit["method"] == "claude" or not claude_on):
+        return hit
     h = heuristic(ad)
     result = {"ugc_score": h, "style": "", "hook": "", "method": "heuristic"}
     if cfg["ugc"].get("use_claude"):
