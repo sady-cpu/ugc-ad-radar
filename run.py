@@ -29,10 +29,28 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--config", default="config.yaml")
     ap.add_argument("--from-json", help="JSON file: {competitor name: [raw Apify items]}")
+    ap.add_argument("--render-only", action="store_true",
+                    help="redraw the dashboard from the last saved run (no scraping, no API costs)")
     args = ap.parse_args()
     cfg = yaml.safe_load(open(args.config))
     today = date.today()
     db = DB(cfg["database"])
+
+    if args.render_only:
+        day, ranked, seen = db.latest_ranking()
+        if not ranked:
+            log.error("No saved run yet; run the full scrape first.")
+            sys.exit(1)
+        prev = db.previous_ranks(day)
+        for a in ranked:
+            a["prev_rank"] = prev.get(a["ad_id"])
+            a["is_new"] = bool(prev) and a["ad_id"] not in prev
+        out = dashboard.render(ranked, {
+            "run_date": day, "source": cfg["source"], "scanned": seen, "failures": [],
+            "claude": any(a.get("method") == "claude" for a in ranked),
+        }, cfg)
+        log.info("Redrew %s from the %s run (%d ads)", out, day, len(ranked))
+        return
 
     # 1. fetch
     all_ads, failures = [], []
@@ -87,6 +105,7 @@ def main():
         a["prev_rank"] = prev.get(a["ad_id"])
         a["is_new"] = bool(prev) and a["ad_id"] not in prev
     db.save_ranking(ranked, today.isoformat())
+    db.save_run(today.isoformat(), len(cands))
 
     # 5. dashboard
     out = dashboard.render(ranked, {

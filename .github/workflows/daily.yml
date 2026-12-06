@@ -8,6 +8,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: dashboard
+  cancel-in-progress: false
+
 jobs:
   run:
     runs-on: ubuntu-latest
@@ -27,4 +31,4 @@ jobs:
           git config user.email "actions@users.noreply.github.com"
           git add data/ads.db docs/index.html
           git commit -m "Daily ad radar $(date -u +%F)" || echo "No changes"
-          git push
+          git pull --rebase -q && git push

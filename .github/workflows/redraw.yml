@@ -1,0 +1,34 @@
+name: Redraw dashboard
+
+# Runs when the dashboard design or settings change: rebuilds docs/index.html
+# from the last saved run. No scraping, so no Apify or Claude costs.
+on:
+  push:
+    branches: [main]
+    paths: ["dashboard.py", "adradar/dashboard.py", "config.yaml"]
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: dashboard
+  cancel-in-progress: false
+
+jobs:
+  redraw:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -r requirements.txt
+      - run: python run.py --render-only
+      - name: Publish dashboard
+        run: |
+          git config user.name "ugc-ad-radar"
+          git config user.email "actions@users.noreply.github.com"
+          git add docs/index.html
+          git commit -m "Redraw dashboard" || echo "No changes"
+          git pull --rebase -q && git push

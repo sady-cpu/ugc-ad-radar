@@ -13,6 +13,7 @@ CREATE TABLE IF NOT EXISTS ads (
 CREATE TABLE IF NOT EXISTS ugc (
   ad_id TEXT PRIMARY KEY, ugc_score REAL, style TEXT, hook TEXT, method TEXT
 );
+CREATE TABLE IF NOT EXISTS runs (run_date TEXT PRIMARY KEY, scanned INTEGER);
 CREATE TABLE IF NOT EXISTS rankings (
   run_date TEXT, ad_id TEXT, rank INTEGER, score REAL, PRIMARY KEY (run_date, ad_id)
 );
@@ -53,11 +54,32 @@ class DB:
     def days_in_top(self) -> dict:
         return dict(self.c.execute("SELECT ad_id, COUNT(*) FROM rankings GROUP BY ad_id"))
 
+    def save_run(self, today: str, scanned: int):
+        self.c.execute("INSERT OR REPLACE INTO runs VALUES (?,?)", (today, scanned))
+        self.c.commit()
+
     def save_ranking(self, ranked: list[dict], today: str):
         self.c.execute("DELETE FROM rankings WHERE run_date=?", (today,))
         self.c.executemany("INSERT INTO rankings VALUES (?,?,?,?)",
                            [(today, a["ad_id"], a["rank"], a["score"]) for a in ranked])
         self.c.commit()
+
+    def latest_ranking(self):
+        """(run_date, ranked ads, ads seen that day) from the last saved run, for redraw-only."""
+        row = self.c.execute("SELECT MAX(run_date) FROM rankings").fetchone()
+        if not row or not row[0]:
+            return None, [], 0
+        day = row[0]
+        ads = []
+        q = """SELECT r.rank, r.score, a.data FROM rankings r JOIN ads a USING (ad_id)
+               WHERE r.run_date=? ORDER BY r.rank"""
+        for rk, sc, data in self.c.execute(q, (day,)):
+            a = json.loads(data)
+            a["rank"], a["score"] = rk, sc
+            ads.append(a)
+        r = self.c.execute("SELECT scanned FROM runs WHERE run_date=?", (day,)).fetchone()
+        seen = r[0] if r else self.c.execute("SELECT COUNT(*) FROM ads WHERE last_seen=?", (day,)).fetchone()[0]
+        return day, ads, seen
 
     def history(self, days: int = 30) -> list[dict]:
         """Per-day count of ranked ads by competitor, for the trend strip."""
