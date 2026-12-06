@@ -5,7 +5,7 @@ name: Redraw dashboard
 on:
   push:
     branches: [main]
-    paths: ["dashboard.py", "adradar/dashboard.py", "config.yaml"]
+    paths: ["dashboard.py", "adradar/dashboard.py", "config.yaml", ".github/workflows/redraw.yml"]
   workflow_dispatch: {}
 
 permissions:
@@ -31,4 +31,4 @@ jobs:
           git config user.email "actions@users.noreply.github.com"
           git add docs/index.html
           git commit -m "Redraw dashboard" || echo "No changes"
-          git pull --rebase -q && git push
+          git pull --rebase --autostash -q && git push
