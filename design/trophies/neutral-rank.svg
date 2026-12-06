@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48" fill="none" role="img" aria-labelledby="neutral-title">
+  <title id="neutral-title">Rank four and below badge</title>
+  <defs><linearGradient id="neutral-metal" x1="5" y1="4" x2="43" y2="44" gradientUnits="userSpaceOnUse"><stop stop-color="#34404f"/><stop offset="1" stop-color="#171e29"/></linearGradient></defs>
+  <rect x="3" y="3" width="42" height="42" rx="13" fill="url(#neutral-metal)" stroke="#b1c4d9" stroke-opacity=".26"/>
+  <rect x="5" y="5" width="38" height="38" rx="11" stroke="white" stroke-opacity=".045"/>
+  <!-- Edit this text or overlay your own rank in HTML. -->
+  <text x="24" y="28" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" font-weight="600" fill="#c7d3e0">4+</text>
+</svg>

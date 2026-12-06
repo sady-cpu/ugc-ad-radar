@@ -1,0 +1,51 @@
+/* Import after tokens.css. Set --stagger-index: 0, 1, 2 ... on siblings. */
+@keyframes card-entrance {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes hover-lift {
+  from { transform: translateY(0); }
+  to { transform: translateY(-3px); }
+}
+@keyframes trophy-shimmer {
+  0% { opacity: 0; transform: translateX(-115%) skewX(-18deg); }
+  25% { opacity: .24; }
+  75% { opacity: .18; }
+  100% { opacity: 0; transform: translateX(115%) skewX(-18deg); }
+}
+@keyframes rank-change-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgb(169 228 212 / 0); }
+  38% { box-shadow: 0 0 0 4px rgb(169 228 212 / .20); }
+  80% { box-shadow: 0 0 0 7px rgb(169 228 212 / 0); }
+}
+.motion-enter {
+  animation: card-entrance var(--duration-enter) var(--ease-out) both;
+  animation-delay: calc(var(--stagger-index, 0) * var(--stagger-step));
+}
+/* Keep entrance and hover on separate nested elements to avoid transform conflicts. */
+.motion-lift { transition: transform var(--duration-base) var(--ease-out), border-color var(--duration-base) var(--ease-out), background-color var(--duration-base) var(--ease-out); }
+@media (hover: hover) and (pointer: fine) {
+  .motion-lift:hover { animation: hover-lift var(--duration-base) var(--ease-out) both; border-color: var(--glass-border-strong); }
+}
+/* One sweep on interaction, not an infinite animation. */
+.motion-shimmer { position: relative; overflow: hidden; isolation: isolate; }
+.motion-shimmer::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(90deg, transparent 22%, rgb(255 255 255 / .65) 50%, transparent 78%);
+  opacity: 0;
+}
+@media (hover: hover) and (pointer: fine) {
+  .motion-shimmer:hover::after, .motion-lift:hover .motion-shimmer::after { animation: trophy-shimmer 760ms var(--ease-in-out) both; }
+}
+.motion-shimmer:focus-visible::after { animation: trophy-shimmer 760ms var(--ease-in-out) both; }
+/* Toggle this class once after a real rank update, then remove after animationend. */
+.rank-changed { animation: rank-change-pulse 760ms var(--ease-out) both; }
+@media (prefers-reduced-motion: reduce) {
+  .motion-enter, .motion-lift, .motion-lift:hover, .rank-changed,
+  .motion-shimmer::after, .motion-shimmer:hover::after,
+  .motion-lift:hover .motion-shimmer::after, .motion-shimmer:focus-visible::after {
+    animation: none !important; transition: none !important; transform: none !important;
+  }
+  .motion-enter { opacity: 1; }
+  .motion-shimmer::after { opacity: 0; }
+}

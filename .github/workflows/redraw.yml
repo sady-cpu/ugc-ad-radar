@@ -5,7 +5,7 @@ name: Redraw dashboard
 on:
   push:
     branches: [main]
-    paths: ["dashboard.py", "adradar/dashboard.py", "config.yaml", ".github/workflows/redraw.yml"]
+    paths: ["dashboard.py", "adradar/dashboard.py", "config.yaml", "design/**", ".github/workflows/redraw.yml"]
   workflow_dispatch: {}
 
 permissions:

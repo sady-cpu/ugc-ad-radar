@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1000" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice">
+  <title>Dark atmospheric mesh backdrop</title>
+  <defs>
+    <radialGradient id="mint"><stop stop-color="#31564f" stop-opacity=".48"/><stop offset=".53" stop-color="#203b3c" stop-opacity=".22"/><stop offset="1" stop-color="#090c11" stop-opacity="0"/></radialGradient>
+    <radialGradient id="slate"><stop stop-color="#344254" stop-opacity=".39"/><stop offset="1" stop-color="#090c11" stop-opacity="0"/></radialGradient>
+    <radialGradient id="floor"><stop stop-color="#29343e" stop-opacity=".28"/><stop offset="1" stop-color="#090c11" stop-opacity="0"/></radialGradient>
+  </defs>
+  <path fill="#090c11" d="M0 0h1600v1000H0z"/>
+  <ellipse cx="1120" cy="110" rx="810" ry="560" fill="url(#mint)"/>
+  <ellipse cx="110" cy="340" rx="680" ry="510" fill="url(#slate)"/>
+  <ellipse cx="850" cy="980" rx="950" ry="450" fill="url(#floor)"/>
+</svg>
