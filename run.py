@@ -14,8 +14,12 @@ from datetime import date
 
 import yaml
 
-from adradar import dashboard, rank, sources, ugc
-from adradar.db import DB
+try:  # files inside an adradar/ folder
+    from adradar import dashboard, rank, sources, ugc
+    from adradar.db import DB
+except ImportError:  # files uploaded next to run.py
+    import dashboard, rank, sources, ugc
+    from db import DB
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
 log = logging.getLogger("adradar")
