@@ -7,6 +7,7 @@ from pathlib import Path
 TEMPLATE = r"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
 <title>__TITLE__</title>
 <style>
 :root{--bg:#0f1115;--panel:#171a21;--line:#262a33;--text:#e8eaed;--muted:#9aa0a6;--accent:#7c9cff;--up:#3ecf8e;--down:#ff6b6b;--new:#ffb547}
@@ -92,7 +93,7 @@ function delta(a){
   const d=a.prev_rank-a.rank; return `<span class="delta ${d>0?"up":"down"}">${d>0?"▲":"▼"} ${Math.abs(d)}</span>`;
 }
 function card(a){
-  const media = a.thumb_url ? `<img loading="lazy" src="${esc(a.thumb_url)}" alt="">` : `<div class="ph">No preview — open in Ad Library</div>`;
+  const media = a.thumb_url ? `<img loading="lazy" referrerpolicy="no-referrer" src="${esc(a.thumb_url)}" alt="">` : `<div class="ph">No preview — open in Ad Library</div>`;
   return `<article class="card"><div class="media" data-v="${esc(a.video_url||"")}" data-l="${esc(a.library_url)}">${media}
     ${a.video_url?'<div class="play"><i></i></div>':""}<span class="rank">#${a.rank}</span>${delta(a)}</div>
   <div class="body"><div class="top"><div><div class="comp">${esc(a.competitor)}</div><div class="page">${esc(a.page_name)}</div></div><div class="score">${a.score}</div></div>
@@ -113,7 +114,9 @@ function grid(){
   g.innerHTML = xs.length ? xs.map(card).join("") : `<div class="empty">No ads match.</div>`;
   g.querySelectorAll(".media").forEach(m=>m.onclick=()=>{
     if (!m.dataset.v) { window.open(m.dataset.l,"_blank"); return; }
-    m.innerHTML=`<video src="${m.dataset.v}" controls autoplay playsinline></video>`; m.onclick=null;
+    m.innerHTML=`<video src="${esc(m.dataset.v)}" referrerpolicy="no-referrer" controls autoplay playsinline></video>`; m.onclick=null;
+    // video links expire after a few days; fall back to the ad's Ad Library page
+    m.querySelector("video").onerror=()=>{ m.innerHTML=`<a class="ph" href="${esc(m.dataset.l)}" target="_blank" rel="noopener">Video expired. Open in Ad Library</a>`; };
   });
 }
 kpis(); bar(); grid();
