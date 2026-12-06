@@ -41,6 +41,9 @@ def _assets() -> dict:
         "noise": _data_uri("backgrounds/noise.png", "image/png"),
         "icons": icons,
         "trophies": trophies,
+        "logo": _svg("brand/logo-dark.svg").replace('aria-labelledby="title"', 'aria-label="AdRadar"'),
+        "mark": _svg("brand/icon-dark.svg").replace('role="img" aria-labelledby="title"', 'aria-hidden="true"'),
+        "favicon": _data_uri("brand/icon-dark.svg", "image/svg+xml"),
     }
 
 
@@ -49,7 +52,8 @@ TEMPLATE = r"""<!DOCTYPE html>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#090c11">
-<title>__TITLE__</title>
+<title>__TITLE__ · UGC leaderboard</title>
+<link rel="icon" type="image/svg+xml" href="__FAVICON__">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -76,9 +80,15 @@ a{color:inherit;text-decoration:none}
 
 /* top bar */
 .top{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:36px}
-.brand{display:flex;align-items:center;gap:10px;font-weight:650;font-size:17px;letter-spacing:-.02em}
-.brand i{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;background:var(--color-accent-soft);color:var(--color-accent);border:1px solid rgb(169 228 212/.25)}
-.brand i .ico{width:15px;height:15px}
+.brand{display:flex;align-items:center;gap:12px}
+.brand svg{height:34px;width:auto;display:block}
+.brand em{font:500 11px/1 var(--font-mono);font-style:normal;letter-spacing:.08em;color:var(--color-faint);padding:5px 8px;border-radius:var(--radius-pill);border:1px solid var(--glass-border)}
+.hero{position:relative}
+.heromark{position:absolute;right:-40px;top:-70px;width:360px;height:360px;opacity:.055;pointer-events:none;z-index:-1;
+  animation:sweep 60s linear infinite;filter:blur(.3px)}
+.heromark svg{width:100%;height:100%}
+@keyframes sweep{to{transform:rotate(360deg)}}
+.fmark{display:inline-flex;align-items:center;gap:8px}.fmark svg{width:16px;height:16px}
 .live{display:flex;align-items:center;gap:8px;color:var(--color-muted);font-size:12.5px;padding:7px 12px;border-radius:var(--radius-pill)}
 .live b{width:7px;height:7px;border-radius:50%;background:var(--color-accent);box-shadow:0 0 0 0 rgb(169 228 212/.5);animation:live 2.4s var(--ease-out) infinite}
 @keyframes live{0%{box-shadow:0 0 0 0 rgb(169 228 212/.45)}70%,100%{box-shadow:0 0 0 7px rgb(169 228 212/0)}}
@@ -233,17 +243,19 @@ footer{margin-top:22px;display:flex;justify-content:space-between;color:var(--co
   .pill input{width:120px}
   .controls{position:static}
 }
-@media (prefers-reduced-motion:reduce){.live b{animation:none}.media img,.scrim.open,.modal{animation:none;transition:none}}
+@media (max-width:860px){.heromark{width:220px;height:220px;right:-60px;top:-40px}.brand svg{height:28px}}
+@media (prefers-reduced-motion:reduce){.heromark{animation:none}.live b{animation:none}.media img,.scrim.open,.modal{animation:none;transition:none}}
 </style></head><body>
 <div class="wrap">
   <div class="top">
-    <div class="brand"><i><span class="ico" data-i="rank-up"></span></i>__TITLE__</div>
+    <div class="brand">__LOGO__<em>INTERNAL</em></div>
     <div class="live glass" id="live"><b></b><span></span></div>
   </div>
 
+  <div class="hero"><div class="heromark">__MARK__</div>
   <div class="eyebrow">Creative intelligence</div>
   <h1>Winning UGC ads, ranked.</h1>
-  <p class="lede">The competitor UGC videos Meta is pushing hardest right now. Study the top three, replicate the hooks.</p>
+  <p class="lede">The competitor UGC videos Meta is pushing hardest right now. Study the top three, replicate the hooks.</p></div>
 
   <section class="kpis" id="kpis"></section>
 
@@ -262,7 +274,7 @@ footer{margin-top:22px;display:flex;justify-content:space-between;color:var(--co
   <b>Impressions</b>: position in Meta's "sort by total impressions" list for that competitor. <b>Longevity</b>: days running; losers get switched off fast.
   <b>Variants</b>: how many ads reuse this creative; duplication means it's being scaled. <b>Placements</b>: Meta surfaces it runs on.
   UGC detection: __METHOD__.</p></details>
-  <footer><span id="foot"></span><span>Updates daily · 6:17 am AT</span></footer>
+  <footer><span class="fmark">__MARK__<span id="foot"></span></span><span>Updates daily · 6:17 am AT</span></footer>
 </div>
 
 <div class="scrim" id="scrim" role="dialog" aria-modal="true" aria-label="Ad details"><div class="modal glass" id="modal"></div></div>
@@ -426,6 +438,7 @@ def render(ranked: list[dict], meta: dict, cfg: dict) -> str:
     html = (TEMPLATE.replace("__TOKENS__", A["tokens"]).replace("__MOTION__", A["motion"])
             .replace("__MESH__", A["mesh"]).replace("__NOISE__", A["noise"])
             .replace("__ICONS__", js(A["icons"])).replace("__TROPHIES__", js(A["trophies"]))
+            .replace("__LOGO__", A["logo"]).replace("__MARK__", A["mark"]).replace("__FAVICON__", A["favicon"])
             .replace("__TITLE__", cfg["dashboard"]["title"])
             .replace("__METHOD__", method).replace("__DATA__", blob))
     out = Path(cfg["dashboard"]["output"])

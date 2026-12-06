@@ -57,6 +57,6 @@ ranking:
   top_n: 60
 
 dashboard:
-  title: "UGC Ad Radar"
+  title: "AdRadar"
   output: docs/index.html
 database: data/ads.db

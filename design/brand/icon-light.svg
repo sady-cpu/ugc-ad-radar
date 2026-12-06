@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-labelledby="title">
+<title id="title">AdRadar radar and play symbol</title>
+<g fill="none" stroke="#256D5E" stroke-linecap="round" stroke-linejoin="round">
+  <path stroke-width="4.7" d="M42.14 10.25 A24 24 0 1 0 55.7 28.24"/>
+  <path stroke-width="4.3" d="M31.5 18.8 A13.2 13.2 0 0 0 31.5 45.2"/>
+</g>
+<path fill="#256D5E" d="M29 25.4 Q29 23.9 30.4 24.7 L41.2 31 Q42.9 32 41.2 33 L30.4 39.3 Q29 40.1 29 38.6Z"/>
+<circle cx="51.6" cy="16.5" r="3.65" fill="#256D5E"/>
+</svg>
