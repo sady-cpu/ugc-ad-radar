@@ -1,4 +1,4 @@
-"""Render the ranked ads into one self-contained HTML dashboard."""
+"""Render the ranked ads into one self-contained HTML dashboard (edit the look here)."""
 from __future__ import annotations
 
 import json
