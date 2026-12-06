@@ -1,0 +1,62 @@
+# UGC Ad Radar — configuration
+#
+# Each competitor is an Ad Library URL — paste it straight from your browser.
+#   * Page links (view_all_page_id=...) track one advertiser exactly.
+#   * Keyword links (q=...) catch every advertiser using that word, so set page_name_filter
+#     to keep only the brand's own page. If the filter matches nothing, all ads are kept
+#     and the run log says so — then check the page name shown on the dashboard and adjust.
+# The tracker forces media_type=video and active_status=active on every URL automatically.
+# Keep sort_data[mode]=total_impressions in the URL: the order Meta returns is used for ranking.
+
+competitors:
+  - name: Tilt Rips
+    url: "https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=US&is_targeted_country=false&media_type=all&q=tilt%20rips&search_type=keyword_unordered&sort_data[direction]=desc&sort_data[mode]=total_impressions"
+    page_name_filter: "tilt"
+  - name: "Page 1250098668179203"   # renamed automatically to the page's real name on first run
+    url: "https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=US&is_targeted_country=false&media_type=all&search_type=page&sort_data[direction]=desc&sort_data[mode]=total_impressions&view_all_page_id=1250098668179203"
+  - name: Whatnot
+    url: "https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=US&is_targeted_country=false&media_type=all&q=whatnot&search_type=keyword_unordered&sort_data[direction]=desc&sort_data[mode]=total_impressions"
+    page_name_filter: "whatnot"
+
+# "apify"    — any country incl. US. Needs APIFY_TOKEN.
+# "meta_api" — Meta's official API. Needs META_ACCESS_TOKEN. Only returns commercial ads that
+#              reached the EU/UK, so it is NOT useful for US-only advertisers.
+source: apify
+
+only_active: true
+min_days_running: 3              # ignore brand-new ads that haven't proven themselves yet
+max_ads_per_competitor: 150
+
+apify:
+  actor_id: "curious_coder~facebook-ads-library-scraper"
+  # Input sent to the actor. {url} and {count} are filled in per competitor.
+  # If you switch actors, adjust this to match that actor's input schema.
+  input:
+    urls: [{ url: "{url}" }]
+    count: "{count}"
+    limitPerSource: "{count}"
+    scrapeAdDetails: false
+  timeout_seconds: 900
+
+meta_api:
+  graph_version: "v26.0"
+  countries: ["GB", "DE", "FR"]
+
+ugc:
+  min_score: 0.5                 # 0–1; ads below this are not treated as UGC
+  use_claude: true               # with ANTHROPIC_API_KEY set, Claude looks at the thumbnail + copy
+  claude_model: "claude-sonnet-5-5"
+
+ranking:
+  weights:
+    impressions: 0.35            # position in Meta's "sort by total impressions" list
+    longevity: 0.30              # days running — advertisers kill losing ads fast
+    variants: 0.25               # "N ads use this creative" — being duplicated = being scaled
+    placements: 0.10             # FB + IG + Messenger + Audience Network
+    reach: 0.15                  # EU reach (meta_api only; skipped when missing)
+  top_n: 60
+
+dashboard:
+  title: "Competitor UGC Ad Radar"
+  output: docs/index.html
+database: data/ads.db

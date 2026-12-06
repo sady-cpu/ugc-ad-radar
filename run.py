@@ -1,0 +1,97 @@
+"""Daily run: fetch competitor video ads -> keep UGC -> score & rank -> update history -> dashboard.
+
+  python run.py                      # normal daily run
+  python run.py --from-json f.json   # re-run on a saved Apify export (no API calls for fetching)
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import logging
+import os
+import sys
+from datetime import date
+
+import yaml
+
+from adradar import dashboard, rank, sources, ugc
+from adradar.db import DB
+
+logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
+log = logging.getLogger("adradar")
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--config", default="config.yaml")
+    ap.add_argument("--from-json", help="JSON file: {competitor name: [raw Apify items]}")
+    args = ap.parse_args()
+    cfg = yaml.safe_load(open(args.config))
+    today = date.today()
+    db = DB(cfg["database"])
+
+    # 1. fetch
+    all_ads, failures = [], []
+    saved = json.load(open(args.from_json)) if args.from_json else None
+    for comp in cfg["competitors"]:
+        try:
+            ads = (sources.normalise_apify(saved.get(comp["name"], []), comp) if saved
+                   else sources.fetch(comp, cfg))
+            # name page-ID-only competitors after the real page
+            if comp["name"].startswith("Page ") and ads and ads[0]["page_name"]:
+                for a in ads:
+                    a["competitor"] = ads[0]["page_name"]
+            log.info("%s: %d active video ads", comp["name"], len(ads))
+            all_ads += ads
+        except Exception as e:
+            log.error("%s: fetch failed: %s", comp["name"], e)
+            failures.append(comp["name"])
+    if not all_ads:
+        log.error("No ads fetched — leaving yesterday's dashboard in place.")
+        sys.exit(1)
+
+    # 2. filter: video only, active, proven
+    seen, cands = set(), []
+    for a in all_ads:
+        if a["ad_id"] in seen:
+            continue
+        seen.add(a["ad_id"])
+        if a["display_format"] not in ("VIDEO", "DCO", "") and not a.get("video_url"):
+            continue
+        if cfg.get("only_active", True) and not a["is_active"]:
+            continue
+        if a.get("start_date") and (today - a["start_date"]).days < cfg.get("min_days_running", 0):
+            continue
+        cands.append(a)
+
+    # 3. UGC classification (cached)
+    cache = db.ugc_cache()
+    ugc_ads = []
+    for a in cands:
+        a.update(ugc.classify(a, cfg, cache))
+        if a["ugc_score"] >= cfg["ugc"]["min_score"]:
+            ugc_ads.append(a)
+    db.save_ugc(cache)
+    log.info("%d video ads scanned, %d classed as UGC", len(cands), len(ugc_ads))
+
+    # 4. score, rank, history
+    rank.score(ugc_ads, cfg["ranking"]["weights"], today)
+    ranked = rank.rank(ugc_ads, cfg["ranking"]["top_n"])
+    db.upsert_ads(all_ads, today.isoformat())
+    prev = db.previous_ranks(today.isoformat())
+    for a in ranked:
+        a["prev_rank"] = prev.get(a["ad_id"])
+        a["is_new"] = bool(prev) and a["ad_id"] not in prev
+    db.save_ranking(ranked, today.isoformat())
+
+    # 5. dashboard
+    out = dashboard.render(ranked, {
+        "run_date": today.isoformat(), "source": cfg["source"], "scanned": len(cands),
+        "failures": failures, "claude": bool(os.environ.get("ANTHROPIC_API_KEY")) and cfg["ugc"]["use_claude"],
+    }, cfg)
+    log.info("Dashboard written to %s (%d ads)%s", out, len(ranked),
+             f" — fetch failed for: {', '.join(failures)}" if failures else "")
+
+
+if __name__ == "__main__":
+    main()
