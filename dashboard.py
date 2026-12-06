@@ -61,7 +61,8 @@ TEMPLATE = r"""<!DOCTYPE html>
 __TOKENS__
 __MOTION__
 *{box-sizing:border-box;margin:0}
-html{background:var(--color-base)}
+html{background:var(--color-base);overflow-x:clip}
+body{overflow-x:clip}
 body{font:14px/1.5 var(--font-sans);color:var(--color-text);min-height:100vh;-webkit-font-smoothing:antialiased;
   background:var(--color-base) url("__MESH__") center top/cover fixed no-repeat;font-feature-settings:"cv11","ss01"}
 body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;background:url("__NOISE__");opacity:.045;mix-blend-mode:overlay}
