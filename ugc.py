@@ -71,9 +71,10 @@ def claude_classify(ad: dict, model: str) -> dict | None:
     copy = (ad.get("body") or "")[:1500] + ("\n" + ad["title"] if ad.get("title") else "")
     content.append({"type": "text", "text": PROMPT.format(copy=copy or "(no copy)")})
     try:
-        msg = client.messages.create(model=model, max_tokens=200,
+        # room for the model's thinking plus the short JSON answer
+        msg = client.messages.create(model=model, max_tokens=1024,
                                      messages=[{"role": "user", "content": content}])
-        raw = msg.content[0].text
+        raw = next(b.text for b in msg.content if b.type == "text")
         data = json.loads(raw[raw.find("{"): raw.rfind("}") + 1])
         return {"ugc_score": float(data["ugc_score"]), "style": data.get("style", ""),
                 "hook": data.get("hook", "")}
