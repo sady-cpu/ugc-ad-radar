@@ -21,6 +21,8 @@ jobs:
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
       - run: pip install -r requirements.txt
+      - name: ffprobe (measures video length)
+        run: command -v ffprobe || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
       - run: python run.py
         env:
           APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}

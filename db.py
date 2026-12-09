@@ -13,6 +13,7 @@ CREATE TABLE IF NOT EXISTS ads (
 CREATE TABLE IF NOT EXISTS ugc (
   ad_id TEXT PRIMARY KEY, ugc_score REAL, style TEXT, hook TEXT, method TEXT
 );
+CREATE TABLE IF NOT EXISTS durations (ad_id TEXT PRIMARY KEY, seconds REAL);
 CREATE TABLE IF NOT EXISTS runs (run_date TEXT PRIMARY KEY, scanned INTEGER);
 CREATE TABLE IF NOT EXISTS rankings (
   run_date TEXT, ad_id TEXT, rank INTEGER, score REAL, PRIMARY KEY (run_date, ad_id)
@@ -33,6 +34,13 @@ class DB:
     def save_ugc(self, cache: dict):
         self.c.executemany("INSERT OR REPLACE INTO ugc VALUES (?,?,?,?,?)",
                            [(k, v["ugc_score"], v["style"], v["hook"], v["method"]) for k, v in cache.items()])
+        self.c.commit()
+
+    def durations(self) -> dict:
+        return dict(self.c.execute("SELECT ad_id, seconds FROM durations"))
+
+    def save_durations(self, cache: dict):
+        self.c.executemany("INSERT OR REPLACE INTO durations VALUES (?,?)", cache.items())
         self.c.commit()
 
     def upsert_ads(self, ads: list[dict], today: str):

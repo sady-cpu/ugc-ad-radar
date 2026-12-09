@@ -57,7 +57,16 @@ def score(ads: list[dict], weights: dict, today: date) -> list[dict]:
 
 
 def rank(ads: list[dict], top_n: int) -> list[dict]:
-    ads = sorted(ads, key=lambda a: (-a["score"], -(a.get("days_running") or 0)))[:top_n]
+    """Keep the best `top_n` ads of each type (ad['ad_types']), ranked together by score."""
+    ads = sorted(ads, key=lambda a: (-a["score"], -(a.get("days_running") or 0)))
+    kept, per_type = [], {}
+    for a in ads:
+        types = a.get("ad_types") or ["UGC"]
+        if any(per_type.get(t, 0) < top_n for t in types):
+            kept.append(a)
+            for t in types:
+                per_type[t] = per_type.get(t, 0) + 1
+    ads = kept
     for i, a in enumerate(ads, 1):
         a["rank"] = i
     return ads

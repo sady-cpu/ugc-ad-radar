@@ -5,7 +5,7 @@
 #   * Keyword links (q=...) catch every advertiser using that word, so set page_name_filter
 #     to keep only the brand's own page. If the filter matches nothing, all ads are kept
 #     and the run log says so — then check the page name shown on the dashboard and adjust.
-# The tracker forces media_type=video and active_status=active on every URL automatically.
+# The tracker sets active_status=active and media_type (below) on every URL automatically.
 # Keep sort_data[mode]=total_impressions in the URL: the order Meta returns is used for ranking.
 
 competitors:
@@ -23,9 +23,13 @@ competitors:
 #              reached the EU/UK, so it is NOT useful for US-only advertisers.
 source: apify
 
+media_type: all                  # all | video | image — "all" brings in static ads too
 only_active: true
 min_days_running: 3              # ignore brand-new ads that haven't proven themselves yet
-max_ads_per_competitor: 150
+max_ads_per_competitor: 250      # covers statics as well as videos
+
+ad_types:
+  long_form_seconds: 60          # videos at least this long are also tagged "Long form"
 
 apify:
   actor_id: "curious_coder~facebook-ads-library-scraper"
@@ -54,7 +58,7 @@ ranking:
     variants: 0.25               # "N ads use this creative" — being duplicated = being scaled
     placements: 0.10             # FB + IG + Messenger + Audience Network
     reach: 0.15                  # EU reach (meta_api only; skipped when missing)
-  top_n: 60
+  top_n: 60                      # kept per ad type (UGC, Long form, Static, Produced)
 
 dashboard:
   title: "AdRadar"

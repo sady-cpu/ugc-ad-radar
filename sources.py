@@ -4,7 +4,7 @@ Normalised ad dict:
   ad_id, page_id, page_name, competitor, body, title, cta, link_url,
   start_date (date), is_active, platforms (list), variants (int),
   impression_pos (0-based position in Meta's impression-sorted list for that competitor),
-  list_size, video_url, thumb_url, display_format, eu_reach (int|None), library_url
+  list_size, video_url, thumb_url, duration (seconds|None), display_format, eu_reach (int|None), library_url
 """
 from __future__ import annotations
 
@@ -22,11 +22,11 @@ APIFY = "https://api.apify.com/v2"
 
 
 # ---------------------------------------------------------------- helpers
-def force_video_active(url: str) -> str:
-    """Rewrite an Ad Library URL so it only returns active video ads."""
+def force_active(url: str, media_type: str = "all") -> str:
+    """Rewrite an Ad Library URL so it only returns active ads of the chosen media type."""
     p = urlparse(url)
     q = parse_qs(p.query, keep_blank_values=True)
-    q["media_type"] = ["video"]
+    q["media_type"] = [media_type]
     q["active_status"] = ["active"]
     return urlunparse(p._replace(query=urlencode({k: v[0] for k, v in q.items()}, safe="[]")))
 
@@ -65,6 +65,14 @@ def _to_date(v) -> date | None:
         return None
 
 
+def _seconds(v) -> float | None:
+    try:
+        x = float(v)
+    except (TypeError, ValueError):
+        return None
+    return x / 1000 if x > 3600 else x  # some sources give milliseconds
+
+
 # ---------------------------------------------------------------- Apify
 def _fill(template, url, count):
     s = json.dumps(template).replace("{url}", url).replace('"{count}"', str(count))
@@ -76,7 +84,7 @@ def fetch_apify(comp: dict, cfg: dict) -> list[dict]:
     if not token:
         raise RuntimeError("APIFY_TOKEN is not set")
     a = cfg["apify"]
-    url = force_video_active(comp["url"])
+    url = force_active(comp["url"], cfg.get("media_type", "all"))
     payload = _fill(a["input"], url, cfg.get("max_ads_per_competitor", 150))
     actor = a["actor_id"]
     hdr = {"Authorization": f"Bearer {token}"}
@@ -110,7 +118,10 @@ def normalise_apify(items: list[dict], comp: dict) -> list[dict]:
                      "media.video_url", "video_url", "videoUrl")
         thumb = _get(it, "snapshot.videos.video_preview_image_url", "snapshot.cards.video_preview_image_url",
                      "media.video_preview_image_url", "video_preview_image_url", "thumbnail",
-                     "snapshot.images.original_image_url")
+                     "snapshot.images.original_image_url", "snapshot.images.resized_image_url",
+                     "snapshot.cards.original_image_url", "snapshot.cards.resized_image_url")
+        dur = _get(it, "snapshot.videos.video_duration", "snapshot.videos.duration",
+                   "snapshot.cards.video_duration", "video_duration", "videoDuration")
         platforms = _get(it, "publisher_platform", "publisher_platforms", "publisherPlatform", default=[])
         if isinstance(platforms, str):
             platforms = [platforms]
@@ -131,6 +142,7 @@ def normalise_apify(items: list[dict], comp: dict) -> list[dict]:
             "list_size": len(items),
             "video_url": video,
             "thumb_url": thumb,
+            "duration": _seconds(dur),
             "display_format": fmt or ("VIDEO" if video else ""),
             "eu_reach": None,
             "library_url": f"https://www.facebook.com/ads/library/?id={ad_id}",
@@ -169,7 +181,7 @@ def fetch_meta_api(comp: dict, cfg: dict) -> list[dict]:
         "access_token": token,
         "ad_reached_countries": json.dumps(cfg["meta_api"]["countries"]),
         "ad_active_status": "ACTIVE",
-        "media_type": "VIDEO",
+        "media_type": cfg.get("media_type", "all").upper(),
         "fields": META_FIELDS,
         "limit": 100,
     }
@@ -197,7 +209,7 @@ def fetch_meta_api(comp: dict, cfg: dict) -> list[dict]:
             "is_active": not it.get("ad_delivery_stop_time"),
             "platforms": [p.upper() for p in it.get("publisher_platforms", [])],
             "variants": 1, "impression_pos": None, "list_size": None,
-            "video_url": None, "thumb_url": None, "display_format": "VIDEO",
+            "video_url": None, "thumb_url": None, "duration": None, "display_format": "",
             "eu_reach": it.get("eu_total_reach"),
             "library_url": f"https://www.facebook.com/ads/library/?id={it['id']}",
         })

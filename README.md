@@ -1,7 +1,8 @@
 # UGC Ad Radar
 
-Every day it pulls your competitors' **active video ads** from the Meta Ad Library, keeps the ones
-that look like **UGC**, ranks them by inferred performance, and writes a dashboard to
+Every day it pulls your competitors' **active ads** from the Meta Ad Library, sorts them into
+**UGC**, **Long form**, **Static** and **Produced** (filterable on the dashboard), ranks them by
+inferred performance, and writes a dashboard to
 `docs/index.html`. History is kept in `data/ads.db`, so the dashboard shows rank moves and
 new ads since the day before.
 
@@ -49,6 +50,18 @@ signals that track what advertisers do with their winners:
 
 Each signal is a percentile across the day's candidates. Change the weights in `config.yaml`.
 Ads younger than `min_days_running` (default 3) are skipped because they haven't proven anything yet.
+
+## Ad types
+
+| Type | What counts |
+|---|---|
+| UGC | Video that looks creator- or customer-shot (Claude or the text heuristic decides) |
+| Long form | Video at least `ad_types.long_form_seconds` long (default 60). A UGC video can also be Long form |
+| Static | Image, carousel or catalogue ad with no video |
+| Produced | Any other video: brand spots, motion graphics |
+
+The best `ranking.top_n` ads of each type are kept. Video length is read with `ffprobe` and
+cached. Set `media_type: video` in `config.yaml` to go back to videos only.
 
 ## Notes
 - Video and thumbnail links from the Ad Library expire after a while. Older history entries

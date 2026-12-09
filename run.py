@@ -1,4 +1,5 @@
-"""Daily run: fetch competitor video ads -> keep UGC -> score & rank -> update history -> dashboard.
+"""Daily run: fetch competitor ads -> sort into types (UGC, long form, static, produced)
+-> score & rank -> update history -> dashboard.
 
   python run.py                      # normal daily run
   python run.py --from-json f.json   # re-run on a saved Apify export (no API calls for fetching)
@@ -15,10 +16,10 @@ from datetime import date
 import yaml
 
 try:  # files inside an adradar/ folder
-    from adradar import dashboard, rank, sources, ugc
+    from adradar import adtypes, dashboard, rank, sources, ugc
     from adradar.db import DB
 except ImportError:  # files uploaded next to run.py
-    import dashboard, rank, sources, ugc
+    import adtypes, dashboard, rank, sources, ugc
     from db import DB
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
@@ -45,6 +46,7 @@ def main():
         for a in ranked:
             a["prev_rank"] = prev.get(a["ad_id"])
             a["is_new"] = bool(prev) and a["ad_id"] not in prev
+            a.setdefault("ad_types", adtypes.tag(a, cfg))
         out = dashboard.render(ranked, {
             "run_date": day, "source": cfg["source"], "scanned": seen, "failures": [],
             "claude": any(a.get("method") == "claude" for a in ranked),
@@ -63,7 +65,7 @@ def main():
             if comp["name"].startswith("Page ") and ads and ads[0]["page_name"]:
                 for a in ads:
                     a["competitor"] = ads[0]["page_name"]
-            log.info("%s: %d active video ads", comp["name"], len(ads))
+            log.info("%s: %d active ads", comp["name"], len(ads))
             all_ads += ads
         except Exception as e:
             log.error("%s: fetch failed: %s", comp["name"], e)
@@ -72,33 +74,39 @@ def main():
         log.error("No ads fetched — leaving yesterday's dashboard in place.")
         sys.exit(1)
 
-    # 2. filter: video only, active, proven
+    # 2. filter: active, proven
     seen, cands = set(), []
     for a in all_ads:
         if a["ad_id"] in seen:
             continue
         seen.add(a["ad_id"])
-        if a["display_format"] not in ("VIDEO", "DCO", "") and not a.get("video_url"):
-            continue
         if cfg.get("only_active", True) and not a["is_active"]:
             continue
         if a.get("start_date") and (today - a["start_date"]).days < cfg.get("min_days_running", 0):
             continue
         cands.append(a)
 
-    # 3. UGC classification (cached)
+    # 3. ad types: UGC check on videos (cached), video length, then tags
     cache = db.ugc_cache()
-    ugc_ads = []
     for a in cands:
-        a.update(ugc.classify(a, cfg, cache))
-        if a["ugc_score"] >= cfg["ugc"]["min_score"]:
-            ugc_ads.append(a)
+        if adtypes.is_video(a):
+            a.update(ugc.classify(a, cfg, cache))
+        else:
+            a.update({"ugc_score": None, "style": "", "hook": "", "method": ""})
     db.save_ugc(cache)
-    log.info("%d video ads scanned, %d classed as UGC", len(cands), len(ugc_ads))
+    durations = db.durations()
+    adtypes.measure(cands, durations)
+    db.save_durations(durations)
+    counts = {}
+    for a in cands:
+        a["ad_types"] = adtypes.tag(a, cfg)
+        for t in a["ad_types"]:
+            counts[t] = counts.get(t, 0) + 1
+    log.info("%d ads scanned: %s", len(cands), ", ".join(f"{n} {t}" for t, n in counts.items()))
 
     # 4. score, rank, history
-    rank.score(ugc_ads, cfg["ranking"]["weights"], today)
-    ranked = rank.rank(ugc_ads, cfg["ranking"]["top_n"])
+    rank.score(cands, cfg["ranking"]["weights"], today)
+    ranked = rank.rank(cands, cfg["ranking"]["top_n"])
     db.upsert_ads(all_ads, today.isoformat())
     prev = db.previous_ranks(today.isoformat())
     for a in ranked:

@@ -52,7 +52,7 @@ TEMPLATE = r"""<!DOCTYPE html>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#090c11">
-<title>__TITLE__ · UGC leaderboard</title>
+<title>__TITLE__ · Ad leaderboard</title>
 <link rel="icon" type="image/svg+xml" href="__FAVICON__">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -163,6 +163,12 @@ h1{font-size:clamp(28px,4vw,40px);line-height:1.08;font-weight:650;letter-spacin
 .g1 .score b{font-size:32px;color:var(--rank-gold)}
 .stats{display:flex;gap:12px;color:var(--color-muted);font:500 12px/1 var(--font-mono)}
 .stats span{display:flex;align-items:center;gap:5px}.stats .ico{width:14px;height:14px;color:var(--color-faint)}
+.ttag{display:inline-flex;align-items:center;font:500 10.5px/1 var(--font-mono);letter-spacing:.04em;padding:4px 7px;border-radius:6px;border:1px solid var(--glass-border);color:var(--color-muted);background:rgb(0 0 0/.2);white-space:nowrap}
+.ttag.t-UGC{color:var(--color-accent);border-color:rgb(169 228 212/.25)}
+.ttag.t-Static{color:#9fb6ff;border-color:rgb(159 182 255/.25)}
+.ttag.t-Long{color:var(--rank-gold);border-color:rgb(228 189 117/.28)}
+.ttags{display:inline-flex;gap:5px;flex-wrap:wrap}
+.seg button small{font:500 11px/1 var(--font-mono);color:var(--color-faint);margin-left:6px}
 .tag{display:inline-flex;align-self:flex-start;font-size:11px;padding:3px 9px;border-radius:var(--radius-pill);background:var(--color-accent-soft);color:var(--color-accent);border:1px solid rgb(169 228 212/.18)}
 
 /* movement */
@@ -255,8 +261,8 @@ footer{margin-top:22px;display:flex;justify-content:space-between;color:var(--co
 
   <div class="hero"><div class="heromark">__MARK__</div>
   <div class="eyebrow">Creative intelligence</div>
-  <h1>Winning UGC ads, ranked.</h1>
-  <p class="lede">The competitor UGC videos Meta is pushing hardest right now. Study the top three, replicate the hooks.</p></div>
+  <h1>Winning competitor ads, ranked.</h1>
+  <p class="lede">The competitor ads Meta is pushing hardest right now: UGC, long-form and static. Filter by type, study the top three, replicate the hooks.</p></div>
 
   <section class="kpis" id="kpis"></section>
 
@@ -271,10 +277,11 @@ footer{margin-top:22px;display:flex;justify-content:space-between;color:var(--co
 
   <details class="how glass"><summary>How the score works</summary>
   <p>Meta doesn't publish spend or impressions for commercial ads, so performance is inferred from what advertisers do with winners.
-  Each signal is a 0–1 percentile among today's UGC video ads, weighted <span id="w"></span>.
+  Each signal is a 0–1 percentile among all of today's ads, weighted <span id="w"></span>.
   <b>Impressions</b>: position in Meta's "sort by total impressions" list for that competitor. <b>Longevity</b>: days running; losers get switched off fast.
   <b>Variants</b>: how many ads reuse this creative; duplication means it's being scaled. <b>Placements</b>: Meta surfaces it runs on.
-  UGC detection: __METHOD__.</p></details>
+  The __TOPN__ best of each type are kept. <b>Static</b>: image, carousel and catalogue ads. <b>UGC</b>: videos that look creator-shot. <b>Produced</b>: other videos.
+  <b>Long form</b>: videos __LONG__ seconds or longer, whether UGC or produced. UGC detection: __METHOD__.</p></details>
   <footer><span class="fmark">__MARK__<span id="foot"></span></span><span>Updates daily · 6:17 am AT</span></footer>
 </div>
 
@@ -291,14 +298,20 @@ const fmt = n => (Math.round(n*10)/10).toFixed(1);
 const PLAT = {FACEBOOK:"Facebook",INSTAGRAM:"Instagram",MESSENGER:"Messenger",AUDIENCE_NETWORK:"Audience Network",THREADS:"Threads"};
 const comps = [...new Set(D.ads.map(a=>a.competitor))];
 const color = c => COLORS[comps.indexOf(c) % COLORS.length];
-let st = {comp:"All", q:"", sort:"rank", onlyNew:false, shown:24};
+let st = {type:"All", comp:"All", q:"", sort:"rank", onlyNew:false, shown:24};
+const TYPES = ["UGC","Long form","Static","Produced"];
+const types = a => a.ad_types || ["UGC"];
+const isVid = a => !types(a).includes("Static");
+const dur = s => s ? `${Math.floor(s/60)}:${String(Math.round(s%60)).padStart(2,"0")}` : "";
+const ttags = a => `<span class="ttags">${types(a).map(t=>`<span class="ttag t-${t.split(" ")[0]}">${t==="Long form"&&a.duration?"LONG "+dur(a.duration):t.toUpperCase()}</span>`).join("")}</span>`;
+const pctUgc = a => a.ugc_score==null ? "–" : Math.round(a.ugc_score*100)+"%";
 
 document.querySelectorAll("[data-i]").forEach(e=>e.innerHTML=ICONS[e.dataset.i]||"");
 (function live(){
   const d = new Date(D.run_date+"T12:00:00");
   document.querySelector("#live span").textContent = "Updated " + d.toLocaleDateString(undefined,{month:"short",day:"numeric"});
   document.getElementById("w").textContent = Object.entries(D.weights).map(([k,v])=>`${k} ${Math.round(v*100)}%`).join(" · ");
-  document.getElementById("foot").textContent = `${D.ads.length} ranked of ${D.scanned} video ads scanned · source: ${D.source}`;
+  document.getElementById("foot").textContent = `${D.ads.length} ranked of ${D.scanned} ads scanned · source: ${D.source}`;
 })();
 
 function kpis(){
@@ -308,25 +321,29 @@ function kpis(){
   const by = comps.map(c=>[c,D.ads.filter(a=>a.competitor===c).length]).sort((a,b)=>b[1]-a[1]);
   const tot = D.ads.length||1;
   document.getElementById("kpis").innerHTML = `
-   <div class="kpi glass motion-enter" style="--stagger-index:0"><div class="l">${ico("eye")}UGC ads ranked</div>
+   <div class="kpi glass motion-enter" style="--stagger-index:0"><div class="l">${ico("eye")}Ads ranked</div>
      <div class="v">${D.ads.length}<small>${nNew?"+"+nNew+" new":""}</small></div>
      <div class="share">${by.map(([c,k])=>`<span style="width:${k/tot*100}%;background:${color(c)}"></span>`).join("")}</div>
      <div class="legend">${by.map(([c,k])=>`<span><i style="background:${color(c)}"></i>${esc(c)} ${k}</span>`).join("")}</div></div>
-   <div class="kpi glass motion-enter" style="--stagger-index:1"><div class="l">${ico("layers")}Video ads scanned</div><div class="v">${D.scanned}</div></div>
-   <div class="kpi glass motion-enter" style="--stagger-index:2"><div class="l">${ico("clock")}Longest-running UGC</div><div class="v">${longest}<small style="color:var(--color-muted)">days</small></div></div>
+   <div class="kpi glass motion-enter" style="--stagger-index:1"><div class="l">${ico("layers")}Ads scanned</div><div class="v">${D.scanned}</div>
+     <div class="legend" style="margin-top:12px">Ranked: ${TYPES.map(t=>`${D.ads.filter(a=>types(a).includes(t)).length} ${t.toLowerCase()}`).join(" · ")}</div></div>
+   <div class="kpi glass motion-enter" style="--stagger-index:2"><div class="l">${ico("clock")}Longest-running ad</div><div class="v">${longest}<small style="color:var(--color-muted)">days</small></div></div>
    <div class="kpi glass motion-enter" style="--stagger-index:3"><div class="l">${ico("rank-up")}Owns the top 10</div><div class="v" style="font-family:var(--font-sans);font-weight:600;font-size:22px;letter-spacing:-.02em">${esc(lead[0])}</div>
      <div class="legend" style="margin-top:8px">${lead[1]} of the top 10 ads</div></div>`;
 }
 
 function controls(){
+  const n = t => t==="All" ? D.ads.length : D.ads.filter(a=>types(a).includes(t)).length;
   document.getElementById("controls").innerHTML = `
-    <div class="seg">${["All",...comps].map(c=>`<button data-c="${esc(c)}" class="${c===st.comp?"on":""}">${esc(c)}</button>`).join("")}</div>
+    <div class="seg" aria-label="Ad type">${["All",...TYPES].map(t=>`<button data-t="${t}" class="${t===st.type?"on":""}">${t==="All"?"All types":t}<small>${n(t)}</small></button>`).join("")}</div>
+    <div class="seg" aria-label="Competitor">${["All",...comps].map(c=>`<button data-c="${esc(c)}" class="${c===st.comp?"on":""}">${esc(c)}</button>`).join("")}</div>
     <button class="pill ${st.onlyNew?"on":""}" id="fnew">${ico("new")}New today</button>
     <span class="grow"></span>
     <label class="pill">${ico("search")}<input id="q" placeholder="Search hooks, captions…" value="${esc(st.q)}"></label>
     <label class="pill">${ico("filter")}<select id="sort">
       <option value="rank">Top score</option><option value="days">Longest running</option>
       <option value="variants">Most variants</option><option value="ugc">Most UGC</option><option value="move">Biggest climbers</option></select></label>`;
+  document.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>{st.type=b.dataset.t;st.shown=24;controls();render()});
   document.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>{st.comp=b.dataset.c;st.shown=24;controls();render()});
   document.getElementById("fnew").onclick=()=>{st.onlyNew=!st.onlyNew;controls();render()};
   const q=document.getElementById("q"); q.oninput=()=>{st.q=q.value;st.shown=24;render()};
@@ -342,29 +359,32 @@ function moveChip(a){
 }
 function media(a, cls){
   const img = a.thumb_url ? `<img loading="lazy" referrerpolicy="no-referrer" src="${esc(a.thumb_url)}" alt="" onerror="this.remove()">` : "";
-  return `<div class="${cls}" data-open="${esc(a.ad_id)}">${img}<div class="ph"></div><div class="playb"><span>${ico("play")}</span></div>${cls==="media"?`<span class="chip">${a.days_running??"–"}d live</span>`:""}</div>`;
+  const play = isVid(a) ? `<div class="playb"><span>${ico("play")}</span></div>` : "";
+  const chips = cls==="media" ? `<span class="chip">${a.days_running??"–"}d live</span>${a.duration?`<span class="chip r">${dur(a.duration)}</span>`:""}` : "";
+  return `<div class="${cls}" data-open="${esc(a.ad_id)}">${img}<div class="ph"></div>${play}${chips}</div>`;
 }
 const caption = a => a.hook || a.body || a.title || "Untitled ad";
 
 function view(){
-  let xs = D.ads.filter(a=>(st.comp==="All"||a.competitor===st.comp)&&(!st.onlyNew||a.is_new));
+  let xs = D.ads.filter(a=>(st.type==="All"||types(a).includes(st.type))&&(st.comp==="All"||a.competitor===st.comp)&&(!st.onlyNew||a.is_new));
   if (st.q){ const t=st.q.toLowerCase(); xs=xs.filter(a=>[a.body,a.hook,a.style,a.title,a.page_name,a.competitor].join(" ").toLowerCase().includes(t)); }
   const mv=a=>a.is_new?999:(a.prev_rank==null?0:a.prev_rank-a.rank);
-  const key={rank:a=>a.rank,days:a=>-(a.days_running||0),variants:a=>-a.variants,ugc:a=>-a.ugc_score,move:a=>-mv(a)}[st.sort];
+  const key={rank:a=>a.rank,days:a=>-(a.days_running||0),variants:a=>-a.variants,ugc:a=>-(a.ugc_score??-1),move:a=>-mv(a)}[st.sort];
   return xs.slice().sort((a,b)=>key(a)-key(b)||a.rank-b.rank);
 }
 
 function podium(xs){
   const top=xs.slice(0,3), order=[1,0,2], names=["GOLD","SILVER","BRONZE"], t=["gold","silver","bronze"];
-  document.getElementById("podsub").textContent = top.length ? (st.comp==="All"?"Top 3 across all competitors":"Top 3 for "+st.comp) : "";
+  const what = st.type==="All" ? "ads" : st.type==="Static" ? "static ads" : st.type==="Produced" ? "produced videos" : st.type==="Long form" ? "long-form ads" : st.type+" ads";
+  document.getElementById("podsub").textContent = top.length ? `Top 3 ${what} ${st.comp==="All"?"across all competitors":"for "+st.comp}` : "";
   document.getElementById("podium").innerHTML = top.length ? order.filter(i=>top[i]).map((i,k)=>{const a=top[i];return `
    <div class="motion-enter" style="--stagger-index:${k}"><article class="pcard glass motion-lift g${i+1}">
      <div class="phead"><div class="troph motion-shimmer">${TROPHY[t[i]]}</div>
        <div><div class="place">#0${i+1} ${names[i]}</div><div style="font-size:11.5px;color:var(--color-faint);margin-top:4px">${esc(a.competitor)}</div></div>${moveChip(a)}</div>
      ${media(a,"media")}
-     <div class="pmeta">${a.style?`<span class="tag">${esc(a.style)}</span>`:""}<div class="cap">${esc(caption(a))}</div></div>
+     <div class="pmeta"><div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">${ttags(a)}${a.style?`<span class="tag">${esc(a.style)}</span>`:""}</div><div class="cap">${esc(caption(a))}</div></div>
      <div class="pfoot"><div class="score"><small>Score</small><b>${fmt(a.score)}</b></div>
-       <div class="stats"><span title="Days running">${ico("clock")}${a.days_running??"–"}d</span><span title="Variants">${ico("layers")}${a.variants}</span><span title="UGC confidence">${ico("eye")}${Math.round(a.ugc_score*100)}%</span></div></div>
+       <div class="stats"><span title="Days running">${ico("clock")}${a.days_running??"–"}d</span><span title="Variants">${ico("layers")}${a.variants}</span>${a.ugc_score==null?"":`<span title="UGC confidence">${ico("eye")}${pctUgc(a)}</span>`}</div></div>
    </article></div>`}).join("") : `<div class="empty glass" style="grid-column:1/-1">No ads match these filters.</div>`;
 }
 
@@ -375,11 +395,11 @@ function list(xs){
     <div class="motion-enter" style="--stagger-index:${Math.min(k,12)}"><article class="row glass motion-lift">
       <div class="rk">${String(xs.indexOf(a)+1).padStart(2,"0")}</div>
       ${media(a,"thumb")}
-      <div class="rmain"><div class="who"><span style="color:${color(a.competitor)}">●</span>&nbsp;${esc(a.competitor)}${a.style?`<span class="tag" style="margin-left:8px">${esc(a.style)}</span>`:""}</div><div class="cap">${esc(caption(a))}</div></div>
+      <div class="rmain"><div class="who"><span style="color:${color(a.competitor)}">●</span>&nbsp;${esc(a.competitor)}<span style="margin-left:8px">${ttags(a)}</span>${a.style?`<span class="tag" style="margin-left:6px">${esc(a.style)}</span>`:""}</div><div class="cap">${esc(caption(a))}</div></div>
       <div class="cell c-score"><small>Score</small><b>${fmt(a.score)}</b><div class="bar"><i style="width:${a.score}%"></i></div></div>
       <div class="cell c-days"><small>Running</small><b>${ico("clock")}${a.days_running??"–"}d</b></div>
       <div class="cell c-var"><small>Variants</small><b>${ico("layers")}${a.variants}</b></div>
-      <div class="cell c-ugc"><small>UGC</small><b>${Math.round(a.ugc_score*100)}%</b></div>
+      <div class="cell c-ugc"><small>UGC</small><b>${pctUgc(a)}</b></div>
       <div class="c-move">${moveChip(a)}</div>
       <a class="ext" href="${esc(a.library_url)}" target="_blank" rel="noopener" title="Open in Ad Library">${ico("external-link")}</a>
     </article></div>`).join("") || (xs.length>3||!xs.length?"":`<div class="empty glass">Only the podium matches.</div>`);
@@ -397,7 +417,7 @@ function openAd(id){
   const sig=a.signals||{}, labels={impressions:"Impressions",longevity:"Longevity",variants:"Variants",placements:"Placements",reach:"EU reach"};
   const player = a.video_url
     ? `<video src="${esc(a.video_url)}" referrerpolicy="no-referrer" controls autoplay playsinline ${a.thumb_url?`poster="${esc(a.thumb_url)}"`:""}></video>`
-    : (a.thumb_url?`<img src="${esc(a.thumb_url)}" referrerpolicy="no-referrer" alt="">`:`<div class="ph">No video preview</div>`);
+    : (a.thumb_url?`<img src="${esc(a.thumb_url)}" referrerpolicy="no-referrer" alt="">`:`<div class="ph">No preview</div>`);
   modal.innerHTML = `
     <div class="mplayer" id="mp">${player}</div>
     <div class="mside">
@@ -408,7 +428,8 @@ function openAd(id){
       <div class="why"><h4>Why it ranks here</h4>${Object.keys(labels).filter(k=>k in sig).map(k=>`
         <div class="sig"><span>${labels[k]}</span><div class="bar"><i style="width:${Math.round(sig[k]*100)}%"></i></div><em>${Math.round(sig[k]*100)}</em></div>`).join("")}</div>
       <div class="mstats"><div><small>Running</small><b>${a.days_running??"–"}d</b></div><div><small>Variants</small><b>${a.variants}</b></div>
-        <div><small>UGC</small><b>${Math.round(a.ugc_score*100)}%</b></div><div><small>Since</small><b>${esc(String(a.start_date||"–").slice(5))}</b></div></div>
+        <div><small>UGC</small><b>${pctUgc(a)}</b></div><div><small>${isVid(a)?"Length":"Format"}</small><b>${isVid(a)?(dur(a.duration)||"–"):esc((a.display_format||"Image").toLowerCase())}</b></div></div>
+      <div>${ttags(a)}</div>
       ${a.hook?`<div class="mcopy"><h4>Hook</h4><div class="hook">“${esc(a.hook)}”</div></div>`:""}
       <div class="mcopy"><h4>Ad copy</h4><p>${esc(a.body||"—")}</p></div>
       <div style="font-size:12px;color:var(--color-faint)">${(a.platforms||[]).map(p=>PLAT[p]||p).join(" · ")}</div>
@@ -441,7 +462,9 @@ def render(ranked: list[dict], meta: dict, cfg: dict) -> str:
             .replace("__ICONS__", js(A["icons"])).replace("__TROPHIES__", js(A["trophies"]))
             .replace("__LOGO__", A["logo"]).replace("__MARK__", A["mark"]).replace("__FAVICON__", A["favicon"])
             .replace("__TITLE__", cfg["dashboard"]["title"])
-            .replace("__METHOD__", method).replace("__DATA__", blob))
+            .replace("__METHOD__", method)
+            .replace("__TOPN__", str(cfg["ranking"]["top_n"]))
+            .replace("__LONG__", str(cfg.get("ad_types", {}).get("long_form_seconds", 60))).replace("__DATA__", blob))
     out = Path(cfg["dashboard"]["output"])
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(html, encoding="utf-8")
