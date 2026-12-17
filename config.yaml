@@ -14,9 +14,10 @@ competitors:
     page_name_filter: "tilt"
   - name: "Page 1250098668179203"   # renamed automatically to the page's real name on first run
     url: "https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=US&is_targeted_country=false&media_type=all&search_type=page&sort_data[direction]=desc&sort_data[mode]=total_impressions&view_all_page_id=1250098668179203"
-  - name: Whatnot
-    url: "https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=US&is_targeted_country=false&media_type=all&q=whatnot&search_type=keyword_unordered&sort_data[direction]=desc&sort_data[mode]=total_impressions"
-    page_name_filter: "whatnot"
+  - name: Rips by Triumph
+    url: "https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=US&is_targeted_country=false&media_type=all&search_type=page&sort_data[direction]=desc&sort_data[mode]=total_impressions&view_all_page_id=793772320496841"
+  - name: Packz
+    url: "https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=US&is_targeted_country=false&media_type=all&search_type=page&sort_data[direction]=desc&sort_data[mode]=total_impressions&view_all_page_id=812261015294530"
 
 # "apify"    — any country incl. US. Needs APIFY_TOKEN.
 # "meta_api" — Meta's official API. Needs META_ACCESS_TOKEN. Only returns commercial ads that
