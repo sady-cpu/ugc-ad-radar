@@ -47,14 +47,14 @@ def main():
             a["prev_rank"] = prev.get(a["ad_id"])
             a["is_new"] = bool(prev) and a["ad_id"] not in prev
             a.setdefault("ad_types", adtypes.tag(a, cfg))
-        comp = [a for a in ranked if not a.get("own")]
-        own = [a for a in ranked if a.get("own")]
+        comp = rank.rescore([a for a in ranked if not a.get("own")], cfg["ranking"]["weights"])
+        own = rank.rescore([a for a in ranked if a.get("own")], cfg["ranking"]["weights"])
         meta = {"run_date": day, "source": cfg["source"], "failures": [],
                 "claude": any(a.get("method") == "claude" for a in ranked)}
         dashboard.save_static_images(comp, os.path.dirname(cfg["dashboard"]["output"]) or ".")
         out = dashboard.render(comp, {**meta, "scanned": seen}, cfg)
         log.info("Redrew %s from the %s run (%d ads)", out, day, len(comp))
-        if cfg.get("own"):
+        if cfg.get("own") and cfg["dashboard"].get("own_output"):
             out = dashboard.render(own, {**meta, "scanned": len(own)}, cfg, page="own")
             log.info("Redrew %s from the %s run (%d ads)", out, day, len(own))
         return
@@ -138,7 +138,7 @@ def main():
     }, cfg)
     log.info("Dashboard written to %s (%d ads)%s", out, len(ranked),
              f" — fetch failed for: {', '.join(failures)}" if failures else "")
-    if cfg.get("own"):
+    if cfg.get("own") and cfg["dashboard"].get("own_output"):
         out = dashboard.render(own_ranked, {
             "run_date": today.isoformat(), "source": cfg["source"], "scanned": len(own_cands),
             "failures": [f for f in failures if f in {o["name"] for o in cfg["own"]}],
