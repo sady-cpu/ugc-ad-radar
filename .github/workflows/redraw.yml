@@ -1,11 +1,11 @@
 name: Redraw dashboard
 
-# Runs when the dashboard design or settings change: rebuilds docs/index.html
+# Runs when the dashboard design or settings change: rebuilds the docs/ pages
 # from the last saved run. No scraping, so no Apify or Claude costs.
 on:
   push:
     branches: [main]
-    paths: ["dashboard.py", "adradar/dashboard.py", "config.yaml", "design/**", ".github/workflows/redraw.yml"]
+    paths: ["run.py", "dashboard.py", "adradar/dashboard.py", "config.yaml", "design/**", ".github/workflows/redraw.yml"]
   workflow_dispatch: {}
 
 permissions:
@@ -29,6 +29,6 @@ jobs:
         run: |
           git config user.name "ugc-ad-radar"
           git config user.email "actions@users.noreply.github.com"
-          git add docs/index.html
+          git add docs/
           git commit -m "Redraw dashboard" || echo "No changes"
           git pull --rebase --autostash -q && git push

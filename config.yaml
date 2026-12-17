@@ -19,6 +19,13 @@ competitors:
   - name: Packz
     url: "https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=US&is_targeted_country=false&media_type=all&search_type=page&sort_data[direction]=desc&sort_data[mode]=total_impressions&view_all_page_id=812261015294530"
 
+# Our own ads: scraped and scored exactly like a competitor, but ranked only against each other
+# and shown on their own tab (docs/ours.html). Use it as a quality check: do the ads this score
+# puts on top match our real top spenders / best CPA in Ads Manager?
+own:
+  - name: Coverd Packs
+    url: "https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=US&is_targeted_country=false&media_type=all&search_type=page&sort_data[direction]=desc&sort_data[mode]=total_impressions&view_all_page_id=1409442175581456"
+
 # "apify"    — any country incl. US. Needs APIFY_TOKEN.
 # "meta_api" — Meta's official API. Needs META_ACCESS_TOKEN. Only returns commercial ads that
 #              reached the EU/UK, so it is NOT useful for US-only advertisers.
@@ -64,4 +71,6 @@ ranking:
 dashboard:
   title: "AdRadar"
   output: docs/index.html
+  own_output: docs/ours.html     # the tab for our own ads (see `own` above)
+  own_label: "Coverd"
 database: data/ads.db
