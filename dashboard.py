@@ -355,11 +355,11 @@ function sigRaw(a,k){
   return "";
 }
 function breakdown(a){
-  const sig=a.signals||{}, keys=Object.keys(D.weights).filter(k=>k in sig);
+  const sig=a.signals||{}, keys=Object.keys(D.weights).filter(k=>k in sig&&D.weights[k]>0);
   const wsum=keys.reduce((t,k)=>t+D.weights[k],0)||1;
   const rows=keys.map(k=>{const w=D.weights[k]/wsum, pts=100*sig[k]*w; return {k,w,pts};});
   const total=rows.reduce((t,r)=>t+r.pts,0);
-  const skipped=Object.keys(D.weights).filter(k=>!(k in sig)).map(k=>SIGL[k]||k);
+  const skipped=Object.keys(D.weights).filter(k=>!(k in sig)&&D.weights[k]>0).map(k=>SIGL[k]||k);
   return `<div class="sbpop" role="tooltip"><h5>How this score is built</h5>
     <table><tr><th>Signal</th><th>Pctl</th><th>Weight</th><th>Pts</th></tr>
     ${rows.map(r=>`<tr><td>${SIGL[r.k]||r.k}<small>${esc(sigRaw(a,r.k))}</small></td><td>${Math.round(sig[r.k]*100)}</td><td>${Math.round(r.w*100)}%</td><td class="pts">${fmt(r.pts)}</td></tr>`).join("")}
@@ -371,7 +371,7 @@ document.querySelectorAll("[data-i]").forEach(e=>e.innerHTML=ICONS[e.dataset.i]|
 (function live(){
   const d = new Date(D.run_date+"T12:00:00");
   document.querySelector("#live span").textContent = "Updated " + d.toLocaleDateString(undefined,{month:"short",day:"numeric"});
-  document.getElementById("w").textContent = Object.entries(D.weights).map(([k,v])=>`${k} ${Math.round(v*100)}%`).join(" · ");
+  document.getElementById("w").textContent = Object.entries(D.weights).filter(([k,v])=>v>0).map(([k,v])=>`${k} ${Math.round(v*100)}%`).join(" · ");
   document.getElementById("foot").textContent = `${D.ads.length} ranked of ${D.scanned} ads scanned · source: ${D.source}`;
 })();
 
@@ -631,7 +631,7 @@ def render(ranked: list[dict], meta: dict, cfg: dict, page: str = "competitors")
     own_label = d.get("own_label", "Our ads")
     is_own = page == "own"
     tabs = ""
-    if cfg.get("own"):
+    if cfg.get("own") and d.get("own_output"):
         on_comp, on_own = ("", ' class="on"') if is_own else (' class="on"', "")
         tabs = (f'<nav class="tabs glass"><a href="{comp_file}"{on_comp}>Competitors</a>'
                 f'<a href="{own_file}"{on_own}>{escape(own_label)}</a></nav>')

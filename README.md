@@ -43,10 +43,10 @@ signals that track what advertisers do with their winners:
 
 | Signal | Weight | Why |
 |---|---|---|
-| Impression order | 35% | Position in Meta's own "sort by total impressions" list for that brand |
-| Longevity | 30% | Losing ads get switched off within days, so long runners are working |
-| Variants | 25% | "N ads use this creative": a creative duplicated across ad sets is being scaled |
-| Placements | 10% | Runs across FB, IG, Messenger and Audience Network |
+| Impression order | 30% | Position in Meta's own "sort by total impressions" list for that brand |
+| Longevity | 50% | Losing ads get switched off within days, so long runners are working |
+| Variants | 0% | "N ads use this creative". Switched off: checked against our own ads' real results, more copies went with *less* spend |
+| Placements | 20% | Runs across FB, IG, Messenger and Audience Network |
 
 Each signal is a percentile across the day's candidates. Change the weights in `config.yaml`.
 Ads younger than `min_days_running` (default 3) are skipped because they haven't proven anything yet.

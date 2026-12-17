@@ -33,4 +33,4 @@ jobs:
           git config user.email "actions@users.noreply.github.com"
           git add data/ads.db docs/
           git commit -m "Daily ad radar $(date -u +%F)" || echo "No changes"
-          git pull --rebase --autostash -q && git push
+          git pull --rebase -X theirs --autostash -q && git push   # on a clash keep this run's freshly built files

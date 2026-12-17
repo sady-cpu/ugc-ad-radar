@@ -19,9 +19,10 @@ competitors:
   - name: Packz
     url: "https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=US&is_targeted_country=false&media_type=all&search_type=page&sort_data[direction]=desc&sort_data[mode]=total_impressions&view_all_page_id=812261015294530"
 
-# Our own ads: scraped and scored exactly like a competitor, but ranked only against each other
-# and shown on their own tab (docs/ours.html). Use it as a quality check: do the ads this score
-# puts on top match our real top spenders / best CPA in Ads Manager?
+# Our own ads: calibration data only, not shown on the dashboard. They're scraped and scored
+# exactly like a competitor (in their own pool, so they never move competitor percentiles), and
+# the saved scores are compared offline with our real results in Ads Manager to tune the
+# ranking weights below. To show them on a tab again, set dashboard.own_output.
 own:
   - name: Coverd Packs
     url: "https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=US&is_targeted_country=false&media_type=all&search_type=page&sort_data[direction]=desc&sort_data[mode]=total_impressions&view_all_page_id=1409442175581456"
@@ -61,16 +62,17 @@ ugc:
 
 ranking:
   weights:
-    impressions: 0.35            # position in Meta's "sort by total impressions" list
-    longevity: 0.30              # days running — advertisers kill losing ads fast
-    variants: 0.25               # "N ads use this creative" — being duplicated = being scaled
-    placements: 0.10             # FB + IG + Messenger + Audience Network
+    # Calibrated Dec 17, 2026 against our own ads' real results: these weights put our real top
+    # spenders on top far more reliably than the original 35/30/25/10. "Variants" pointed the
+    # wrong way for us (more copies of a creative went with LESS spend), so it's switched off.
+    impressions: 0.30            # position in Meta's "sort by total impressions" list
+    longevity: 0.50              # days running — advertisers kill losing ads fast
+    variants: 0.0                # "N ads use this creative" — off, see above
+    placements: 0.20             # FB + IG + Messenger + Audience Network
     reach: 0.15                  # EU reach (meta_api only; skipped when missing)
   top_n: 60                      # kept per ad type (UGC, Long form, Static, Produced)
 
 dashboard:
   title: "AdRadar"
   output: docs/index.html
-  own_output: docs/ours.html     # the tab for our own ads (see `own` above)
-  own_label: "Coverd"
 database: data/ads.db

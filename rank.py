@@ -56,6 +56,22 @@ def score(ads: list[dict], weights: dict, today: date) -> list[dict]:
     return ads
 
 
+def rescore(ads: list[dict], weights: dict) -> list[dict]:
+    """Recompute scores from already-saved signal percentiles with the current weights, then re-rank.
+
+    Used by --render-only, so a weight change in config.yaml shows up without a new scrape.
+    """
+    for a in ads:
+        parts = a.get("signals") or {}
+        used = {k: w for k, w in weights.items() if k in parts}
+        wsum = sum(used.values())
+        a["score"] = round(100 * sum(parts[k] * w for k, w in used.items()) / wsum, 1) if wsum else 0
+    ads.sort(key=lambda a: (-a["score"], -(a.get("days_running") or 0)))
+    for i, a in enumerate(ads, 1):
+        a["rank"] = i
+    return ads
+
+
 def rank(ads: list[dict], top_n: int) -> list[dict]:
     """Keep the best `top_n` ads of each type (ad['ad_types']), ranked together by score."""
     ads = sorted(ads, key=lambda a: (-a["score"], -(a.get("days_running") or 0)))
