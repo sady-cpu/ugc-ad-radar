@@ -237,11 +237,12 @@ h1{font-size:clamp(28px,4vw,40px);line-height:1.08;font-weight:650;letter-spacin
 
 /* ranked list */
 .list{display:flex;flex-direction:column;gap:8px}
-.row{display:grid;grid-template-columns:44px 64px minmax(0,1fr) 120px 84px 78px 66px 70px 28px;align-items:center;gap:16px;padding:10px 16px 10px 12px;border-radius:var(--radius-lg)}
+.row{display:grid;grid-template-columns:44px 64px minmax(0,1fr) 120px 84px 66px 78px 66px 70px 28px;align-items:center;gap:16px;padding:10px 16px 10px 12px;border-radius:var(--radius-lg)}
 .rk{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font:600 13px/1 var(--font-mono);color:#c7d3e0;
   background:linear-gradient(145deg,#34404f,#171e29);border:1px solid rgb(177 196 217/.26);box-shadow:inset 0 1px 0 rgb(255 255 255/.06)}
 .thumb{width:64px;height:80px;border-radius:10px;overflow:hidden;position:relative;background:#0d1117;cursor:pointer;border:1px solid var(--glass-border)}
 .thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.thumb .chip{display:none;left:4px;bottom:4px;padding:3px 5px;font-size:10px;border-radius:6px}
 .thumb .playb span{width:28px;height:28px}.thumb .playb .ico{width:12px;height:12px;margin-left:2px}
 .rmain{min-width:0;display:flex;flex-direction:column;gap:4px}
 .rmain .who{justify-content:flex-start}
@@ -291,7 +292,7 @@ details.how summary{cursor:pointer;color:var(--color-muted)}details.how p{margin
 footer{margin-top:22px;display:flex;justify-content:space-between;color:var(--color-faint);font-size:12px}
 
 @media (max-width:1060px){
-  .row{grid-template-columns:40px 56px minmax(0,1fr) 100px 70px 64px 28px}
+  .row{grid-template-columns:40px 56px minmax(0,1fr) 100px 70px 60px 64px 28px}
   .row .c-ugc,.row .c-move{display:none}
 }
 @media (max-width:860px){
@@ -300,7 +301,8 @@ footer{margin-top:22px;display:flex;justify-content:space-between;color:var(--co
   .podium{grid-template-columns:1fr;align-items:stretch}
   .podium .g1{order:-1}
   .row{grid-template-columns:40px 56px minmax(0,1fr) 64px;gap:12px}
-  .row .c-days,.row .c-var,.row .ext{display:none}
+  .row .c-days,.row .c-len,.row .c-var,.row .ext{display:none}
+  .thumb .chip{display:block}
   .row .c-score small{display:none}
   .modal{grid-template-columns:1fr;overflow:auto}
   .mplayer{min-height:0;max-height:58vh}
@@ -417,7 +419,8 @@ function moveChip(a){
 function media(a, cls){
   const img = a.thumb_url ? `<img loading="lazy" referrerpolicy="no-referrer" src="${esc(a.thumb_url)}" alt="" onerror="this.remove()">` : "";
   const play = isVid(a) ? `<div class="playb"><span>${ico("play")}</span></div>` : "";
-  const chips = cls==="media" ? `<span class="chip">${a.days_running??"–"}d live</span>${a.duration?`<span class="chip r">${dur(a.duration)}</span>`:""}` : "";
+  const chips = cls==="media" ? `<span class="chip">${a.days_running??"–"}d live</span>${a.duration?`<span class="chip r">${dur(a.duration)}</span>`:""}`
+    : (isVid(a) && a.duration ? `<span class="chip">${dur(a.duration)}</span>` : "");
   return `<div class="${cls}" data-open="${esc(a.ad_id)}">${img}<div class="ph"></div>${play}${chips}</div>`;
 }
 const caption = a => a.hook || a.body || a.title || "Untitled ad";
@@ -455,6 +458,7 @@ function list(xs){
       <div class="rmain"><div class="who"><span style="color:${color(a.competitor)}">●</span>&nbsp;${esc(a.competitor)}<span style="margin-left:8px">${ttags(a)}</span>${a.style?`<span class="tag" style="margin-left:6px">${esc(a.style)}</span>`:""}</div><div class="cap">${esc(caption(a))}</div></div>
       <div class="cell c-score"><small>Score</small><b>${fmt(a.score)}</b><div class="bar"><i style="width:${a.score}%"></i></div></div>
       <div class="cell c-days"><small>Running</small><b>${ico("clock")}${a.days_running??"–"}d</b></div>
+      <div class="cell c-len"><small>Length</small><b>${isVid(a)?(dur(a.duration)||"–"):"img"}</b></div>
       <div class="cell c-var"><small>Variants</small><b>${ico("layers")}${a.variants}</b></div>
       <div class="cell c-ugc"><small>UGC</small><b>${pctUgc(a)}</b></div>
       <div class="c-move">${moveChip(a)}</div>
