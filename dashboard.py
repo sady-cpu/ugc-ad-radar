@@ -515,14 +515,8 @@ About Coverd Packs: an app where you rip card packs and pull real trading cards 
 Swap:
 - ${a.competitor}'s name, logo, app screens and promo codes → Coverd Packs (no promo code)
 - Headline and on-image text → rewrite for Coverd Packs in the same structure and length
-- Any prices → show amounts with 💵, never the dollar sign
 
-Rules:
-- No dollar sign anywhere; use 💵
-- Do not use the words "free" or "paid"
-- No real brand, merchant or competitor logos or names; fictional placeholders only
-- Real-looking trading cards are fine
-- Size 1080×1350 (4:5)
+Size: 1080×1350 (4:5).
 ${copy?`\nOriginal ad copy, for reference only (don't reuse ${a.competitor} wording):\n"${copy}"`:""}`;
 }
 function openRecreate(id){
