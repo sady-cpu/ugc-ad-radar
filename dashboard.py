@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import base64
 import json
+from html import escape
 import re
 from pathlib import Path
 
@@ -82,6 +83,11 @@ a{color:inherit;text-decoration:none}
 /* top bar */
 .top{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:36px}
 .brand{display:flex;align-items:center;gap:12px}
+.tabs{display:flex;gap:2px;padding:3px;border-radius:var(--radius-pill);margin-right:auto;margin-left:20px}
+.tabs a{padding:7px 14px;border-radius:var(--radius-pill);font-size:13px;color:var(--color-muted);text-decoration:none;white-space:nowrap;transition:all var(--duration-base) var(--ease-out)}
+.tabs a:hover{color:var(--color-text)}
+.tabs a.on{background:var(--color-accent-soft);color:var(--color-accent)}
+@media (max-width:560px){.tabs{margin-left:8px}.tabs a{padding:6px 10px}}
 .brand svg{height:34px;width:auto;display:block}
 .brand em{font:500 11px/1 var(--font-mono);font-style:normal;letter-spacing:.08em;color:var(--color-faint);padding:5px 8px;border-radius:var(--radius-pill);border:1px solid var(--glass-border)}
 .hero{position:relative}
@@ -161,6 +167,27 @@ h1{font-size:clamp(28px,4vw,40px);line-height:1.08;font-weight:650;letter-spacin
 .score small{display:block;font-size:11px;color:var(--color-faint);margin-bottom:3px}
 .score b{font:500 26px/1 var(--font-mono);letter-spacing:-.03em}
 .g1 .score b{font-size:32px;color:var(--rank-gold)}
+/* score breakdown: hover on desktop, tap on touch */
+.sb{appearance:none;background:none;border:0;color:inherit;font:inherit;position:relative;cursor:help;text-align:left;border-radius:10px;padding:4px 6px;margin:-4px -6px;transition:background var(--duration-fast)}
+.sb:hover,.sb:focus-visible,.sb.open{background:rgb(255 255 255/.06);outline:0}
+.sb small i{font-style:normal;opacity:.7;margin-left:4px}
+.pcard:has(.sb:hover),.pcard:has(.sb.open),.pcard:has(.sb:focus-visible){z-index:20}
+.sbpop{position:absolute;left:0;bottom:calc(100% + 10px);width:min(330px,calc(100vw - 48px));padding:14px 14px 12px;border-radius:var(--radius-lg);
+  background:rgb(19 25 34/.97);border:1px solid var(--glass-border-strong);box-shadow:var(--shadow-lg);z-index:30;
+  opacity:0;visibility:hidden;transform:translateY(4px);transition:opacity var(--duration-fast),transform var(--duration-fast),visibility var(--duration-fast);
+  color:var(--color-muted);font:400 12px/1.4 var(--font-sans,inherit);cursor:default}
+@media (hover:hover){.sb:hover .sbpop{opacity:1;visibility:visible;transform:none}}
+.sb:focus-visible .sbpop,.sb.open .sbpop{opacity:1;visibility:visible;transform:none}
+.sbpop h5{font-size:11px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--color-faint);margin:0 0 10px}
+.sbpop table{width:100%;border-collapse:collapse;font:500 11.5px/1.3 var(--font-mono)}
+.sbpop th{font:500 10px/1 var(--font-mono);color:var(--color-faint);text-align:right;padding:0 0 6px 14px;text-transform:uppercase;letter-spacing:.06em}
+.sbpop th:first-child,.sbpop td:first-child{text-align:left;padding-left:0}
+.sbpop td{padding:5px 0 5px 14px;text-align:right;border-top:1px solid rgb(255 255 255/.06);color:var(--color-text)}
+.sbpop td:first-child{font-family:inherit;color:var(--color-text)}
+.sbpop td small{display:block;font-size:10.5px;color:var(--color-faint);margin-top:2px}
+.sbpop td.pts{color:var(--color-accent)}
+.sbpop tr.tot td{border-top:1px solid var(--glass-border-strong);font-weight:600;padding-top:8px}
+.sbpop p{margin:10px 0 0;font-size:11px;color:var(--color-faint);line-height:1.5}
 .stats{display:flex;gap:12px;color:var(--color-muted);font:500 12px/1 var(--font-mono)}
 .stats span{display:flex;align-items:center;gap:5px}.stats .ico{width:14px;height:14px;color:var(--color-faint)}
 .ttag{display:inline-flex;align-items:center;font:500 10.5px/1 var(--font-mono);letter-spacing:.04em;padding:4px 7px;border-radius:6px;border:1px solid var(--glass-border);color:var(--color-muted);background:rgb(0 0 0/.2);white-space:nowrap}
@@ -229,6 +256,16 @@ h1{font-size:clamp(28px,4vw,40px);line-height:1.08;font-weight:650;letter-spacin
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:11px 16px;border-radius:var(--radius-pill);font-weight:550;font-size:13px;
   background:var(--color-accent);color:var(--color-accent-ink);transition:filter var(--duration-fast)}
 .btn:hover{filter:brightness(1.07)}.btn .ico{width:15px;height:15px}
+.btn.ghost{background:rgb(255 255 255/.06);color:var(--color-text);border:1px solid var(--glass-border)}
+/* Recreate (static podium ads) */
+.rcb{position:absolute;top:10px;right:10px;z-index:2;display:inline-flex;align-items:center;gap:6px;padding:7px 11px;border-radius:var(--radius-pill);
+  font:600 12px/1 var(--font-sans,inherit);color:var(--color-accent-ink);background:var(--color-accent);box-shadow:0 6px 18px -6px rgb(0 0 0/.6);
+  transition:filter var(--duration-fast),transform var(--duration-fast)}
+.rcb:hover{filter:brightness(1.08);transform:translateY(-1px)}
+.rcprompt{width:100%;min-height:300px;resize:vertical;padding:14px;border-radius:var(--radius-md);background:rgb(0 0 0/.28);border:1px solid var(--glass-border);
+  color:var(--color-text);font:400 12.5px/1.55 var(--font-mono);outline:0}
+.rcrow{display:flex;gap:8px;flex-wrap:wrap}
+.rcnote{font-size:12px;color:var(--color-faint);line-height:1.5}
 
 details.how{margin-top:44px;color:var(--color-faint);font-size:12.5px;border-radius:var(--radius-lg);padding:14px 18px}
 details.how summary{cursor:pointer;color:var(--color-muted)}details.how p{margin-top:10px;line-height:1.7}
@@ -258,13 +295,14 @@ footer{margin-top:22px;display:flex;justify-content:space-between;color:var(--co
 <div class="wrap">
   <div class="top">
     <div class="brand">__LOGO__<em>INTERNAL</em></div>
+    __TABS__
     <div class="live glass" id="live"><b></b><span></span></div>
   </div>
 
   <div class="hero"><div class="heromark">__MARK__</div>
-  <div class="eyebrow">Creative intelligence</div>
-  <h1>Winning competitor ads, ranked.</h1>
-  <p class="lede">The competitor ads Meta is pushing hardest right now: UGC, long-form and static. Filter by type, study the top three, replicate the hooks.</p></div>
+  <div class="eyebrow">__EYEBROW__</div>
+  <h1>__H1__</h1>
+  <p class="lede">__LEDE__</p></div>
 
   <section class="kpis" id="kpis"></section>
 
@@ -307,6 +345,27 @@ const isVid = a => !types(a).includes("Static");
 const dur = s => s ? `${Math.floor(s/60)}:${String(Math.round(s%60)).padStart(2,"0")}` : "";
 const ttags = a => `<span class="ttags">${types(a).map(t=>`<span class="ttag t-${t.split(" ")[0]}">${t==="Long form"&&a.duration?"LONG "+dur(a.duration):t.toUpperCase()}</span>`).join("")}</span>`;
 const pctUgc = a => a.ugc_score==null ? "–" : Math.round(a.ugc_score*100)+"%";
+const SIGL = {impressions:"Impressions",longevity:"Longevity",variants:"Variants",placements:"Placements",reach:"EU reach"};
+function sigRaw(a,k){
+  if(k==="impressions") return a.impression_pos!=null&&a.list_size?`#${a.impression_pos+1} of ${a.list_size} by impressions`:"";
+  if(k==="longevity") return `${a.days_running??"–"} days live`;
+  if(k==="variants") return `${a.variants} ad${a.variants===1?"":"s"} use this creative`;
+  if(k==="placements") return `${(a.platforms||[]).length} placements`;
+  if(k==="reach") return a.eu_reach?`${a.eu_reach.toLocaleString()} EU reach`:"";
+  return "";
+}
+function breakdown(a){
+  const sig=a.signals||{}, keys=Object.keys(D.weights).filter(k=>k in sig);
+  const wsum=keys.reduce((t,k)=>t+D.weights[k],0)||1;
+  const rows=keys.map(k=>{const w=D.weights[k]/wsum, pts=100*sig[k]*w; return {k,w,pts};});
+  const total=rows.reduce((t,r)=>t+r.pts,0);
+  const skipped=Object.keys(D.weights).filter(k=>!(k in sig)).map(k=>SIGL[k]||k);
+  return `<div class="sbpop" role="tooltip"><h5>How this score is built</h5>
+    <table><tr><th>Signal</th><th>Pctl</th><th>Weight</th><th>Pts</th></tr>
+    ${rows.map(r=>`<tr><td>${SIGL[r.k]||r.k}<small>${esc(sigRaw(a,r.k))}</small></td><td>${Math.round(sig[r.k]*100)}</td><td>${Math.round(r.w*100)}%</td><td class="pts">${fmt(r.pts)}</td></tr>`).join("")}
+    <tr class="tot"><td>Score</td><td></td><td></td><td class="pts">${fmt(total)}</td></tr></table>
+    <p>Pctl = how this ad compares with all ${D.scanned||""} ads scanned today (100 = best); impressions is ranked within ${esc(a.competitor)}'s own list. Points = pctl × weight.${skipped.length?` Not available, so left out and the other weights scaled up: ${skipped.join(", ")}.`:""}</p></div>`;
+}
 
 document.querySelectorAll("[data-i]").forEach(e=>e.innerHTML=ICONS[e.dataset.i]||"");
 (function live(){
@@ -384,9 +443,9 @@ function podium(xs){
    <div class="motion-enter" style="--stagger-index:${k}"><article class="pcard glass motion-lift g${i+1}">
      <div class="phead"><div class="troph motion-shimmer">${TROPHY[t[i]]}</div>
        <div><div class="place">#0${i+1} ${names[i]}</div><div style="font-size:11.5px;color:var(--color-faint);margin-top:4px">${esc(a.competitor)}</div></div>${moveChip(a)}</div>
-     ${media(a,"media")}
+     <div style="position:relative">${media(a,"media")}${D.page!=="own"&&types(a).includes("Static")?`<button type="button" class="rcb" data-rc="${esc(a.ad_id)}">✦ Recreate</button>`:""}</div>
      <div class="pmeta"><div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">${ttags(a)}${a.style?`<span class="tag">${esc(a.style)}</span>`:""}</div><div class="cap">${esc(caption(a))}</div></div>
-     <div class="pfoot"><div class="score"><small>Score</small><b>${fmt(a.score)}</b></div>
+     <div class="pfoot"><button type="button" class="score sb" aria-label="Score ${fmt(a.score)}, show how it is calculated"><small>Score<i>ⓘ</i></small><b>${fmt(a.score)}</b>${breakdown(a)}</button>
        <div class="stats"><span title="Days running">${ico("clock")}${a.days_running??"–"}d</span><span title="Variants">${ico("layers")}${a.variants}</span>${a.ugc_score==null?"":`<span title="UGC confidence">${ico("eye")}${pctUgc(a)}</span>`}</div></div>
    </article></div>`}).join("") : `<div class="empty glass" style="grid-column:1/-1">No ads match these filters.</div>`;
 }
@@ -444,18 +503,120 @@ function openAd(id){
   document.getElementById("mx").onclick=closeAd;
   scrim.classList.add("open"); document.body.style.overflow="hidden";
 }
+const OWN = __OWNLABEL__;
+function rcPrompt(a){
+  const copy=(a.body||a.title||"").replace(/\s+/g," ").trim().slice(0,500);
+  return `Recreate the attached ad image as a static ad for Coverd Packs.
+
+Keep the concept exactly: same layout, composition, visual hierarchy, text placement, colour energy and hook. Change only the brand and the words.
+
+About Coverd Packs: an app where you rip card packs and pull real trading cards (Pokémon, One Piece, Dragon Ball, soccer), with 100% instant buyback on every card.
+
+Swap:
+- ${a.competitor}'s name, logo, app screens and promo codes → Coverd Packs (no promo code)
+- Headline and on-image text → rewrite for Coverd Packs in the same structure and length
+- Any prices → show amounts with 💵, never the dollar sign
+
+Rules:
+- No dollar sign anywhere; use 💵
+- Do not use the words "free" or "paid"
+- No real brand, merchant or competitor logos or names; fictional placeholders only
+- Real-looking trading cards are fine
+- Size 1080×1350 (4:5)
+${copy?`\nOriginal ad copy, for reference only (don't reuse ${a.competitor} wording):\n"${copy}"`:""}`;
+}
+function openRecreate(id){
+  const a=D.ads.find(x=>x.ad_id===id); if(!a) return;
+  const src=a.img||a.thumb_url||"";
+  modal.innerHTML = `
+    <div class="mplayer">${src?`<img src="${esc(src)}" referrerpolicy="no-referrer" alt="">`:`<div class="ph">No image saved for this ad.</div>`}</div>
+    <div class="mside">
+      <div class="mtop"><div><div style="font-weight:600">Recreate for ${esc(OWN==="Coverd"?"Coverd Packs":OWN)}</div>
+        <div style="font-size:12px;color:var(--color-faint)">${esc(a.competitor)} static · score ${fmt(a.score)}</div></div>
+        <button class="x" id="mx" aria-label="Close">×</button></div>
+      <div class="rcnote">1. Copy or download the image. 2. Copy the prompt. 3. Paste both into your image tool (ChatGPT, Higgsfield, Figma AI…).</div>
+      <div class="rcrow">
+        <button type="button" class="btn ghost" id="rcimg"${a.img?"":" disabled"}>Copy image</button>
+        ${src?`<a class="btn ghost" href="${esc(src)}" download="${esc(a.competitor.replace(/\W+/g,"-").toLowerCase())}-${esc(a.ad_id)}.jpg" target="_blank" rel="noopener">Download image</a>`:""}
+      </div>
+      <textarea class="rcprompt" id="rctxt" spellcheck="false">${esc(rcPrompt(a))}</textarea>
+      <div class="rcrow"><button type="button" class="btn" id="rccopy">Copy prompt</button></div>
+      <div class="rcnote">You can edit the prompt above before copying.</div>
+    </div>`;
+  const flash=(b,t)=>{const o=b.textContent; b.textContent=t; setTimeout(()=>b.textContent=o,1600);};
+  document.getElementById("mx").onclick=closeAd;
+  document.getElementById("rccopy").onclick=async e=>{
+    const t=document.getElementById("rctxt").value;
+    try{ await navigator.clipboard.writeText(t); flash(e.target,"Copied ✓"); }
+    catch{ document.getElementById("rctxt").select(); document.execCommand("copy"); flash(e.target,"Copied ✓"); } };
+  const ci=document.getElementById("rcimg");
+  if(ci&&a.img) ci.onclick=async()=>{
+    try{
+      const img=new Image(); img.src=a.img; await img.decode();
+      const c=document.createElement("canvas"); c.width=img.naturalWidth; c.height=img.naturalHeight; c.getContext("2d").drawImage(img,0,0);
+      const blob=await new Promise(r=>c.toBlob(r,"image/png"));
+      await navigator.clipboard.write([new ClipboardItem({"image/png":blob})]); flash(ci,"Copied ✓");
+    }catch(err){ flash(ci,"Use Download instead"); } };
+  scrim.classList.add("open"); document.body.style.overflow="hidden";
+}
 function closeAd(){ scrim.classList.remove("open"); modal.innerHTML=""; document.body.style.overflow=""; }
 scrim.onclick=e=>{ if(e.target===scrim) closeAd(); };
 document.addEventListener("keydown",e=>{ if(e.key==="Escape") closeAd(); });
-document.addEventListener("click",e=>{ const m=e.target.closest("[data-open]"); if(m) openAd(m.dataset.open); });
+document.addEventListener("click",e=>{
+  const sb=e.target.closest(".sb");
+  document.querySelectorAll(".sb.open").forEach(x=>{ if(x!==sb) x.classList.remove("open"); });
+  if(sb){ if(!e.target.closest(".sbpop")) sb.classList.toggle("open"); return; }
+  const rc=e.target.closest("[data-rc]"); if(rc){ openRecreate(rc.dataset.rc); return; }
+  const m=e.target.closest("[data-open]"); if(m) openAd(m.dataset.open); });
 
 kpis(); controls(); render();
 </script></body></html>"""
 
 
-def render(ranked: list[dict], meta: dict, cfg: dict) -> str:
+def save_static_images(ads: list[dict], out_dir: str, per_group: int = 3) -> None:
+    """Keep a small copy of the static ads that can reach a podium (docs/img/<ad_id>.jpg).
+
+    Meta's image links expire within days, and the browser can only copy an image to the
+    clipboard when it comes from the dashboard's own site. Only the top `per_group` statics
+    overall and per competitor are saved (about a dozen), each shrunk to a 1080-wide JPEG, and
+    files for ads that dropped out are deleted, so the repo stays small.
+    """
+    import io
+    import requests
+    from PIL import Image
+    statics = sorted((a for a in ads if "Static" in (a.get("ad_types") or []) and a.get("thumb_url")),
+                     key=lambda a: a["rank"])
+    picked, per_comp = {a["ad_id"]: a for a in statics[:per_group]}, {}
+    for a in statics:
+        if per_comp.get(a["competitor"], 0) < per_group:
+            per_comp[a["competitor"]] = per_comp.get(a["competitor"], 0) + 1
+            picked[a["ad_id"]] = a
+    folder = Path(out_dir) / "img"
+    folder.mkdir(parents=True, exist_ok=True)
+    keep = set()
+    for a in picked.values():
+        name = f"{re.sub(r'[^0-9A-Za-z_-]', '', str(a['ad_id']))}.jpg"
+        path = folder / name
+        if not path.exists():
+            try:
+                r = requests.get(a["thumb_url"], timeout=20)
+                r.raise_for_status()
+                im = Image.open(io.BytesIO(r.content)).convert("RGB")
+                if im.width > 1080:
+                    im = im.resize((1080, round(im.height * 1080 / im.width)), Image.LANCZOS)
+                im.save(path, "JPEG", quality=85, optimize=True, progressive=True)
+            except Exception:  # expired link or network error: the button falls back to the live link
+                continue
+        keep.add(name)
+        a["img"] = f"img/{name}"
+    for f in folder.glob("*.jpg"):
+        if f.name not in keep:
+            f.unlink()
+
+
+def render(ranked: list[dict], meta: dict, cfg: dict, page: str = "competitors") -> str:
     ads = [{k: (str(v) if k == "start_date" else v) for k, v in a.items()} for a in ranked]
-    data = {"ads": ads, **meta, "weights": cfg["ranking"]["weights"]}
+    data = {"ads": ads, **meta, "weights": cfg["ranking"]["weights"], "page": page}
     blob = json.dumps(data, default=str).replace("</", "<\\/")
     method = ("Claude reads each video's thumbnail and copy (cached per ad)"
               if meta.get("claude") else "text heuristic on ad copy (set ANTHROPIC_API_KEY for visual checks)")
@@ -469,7 +630,29 @@ def render(ranked: list[dict], meta: dict, cfg: dict) -> str:
             .replace("__METHOD__", method)
             .replace("__TOPN__", str(cfg["ranking"]["top_n"]))
             .replace("__LONG__", str(cfg.get("ad_types", {}).get("long_form_seconds", 60))).replace("__DATA__", blob))
-    out = Path(cfg["dashboard"]["output"])
+    d = cfg["dashboard"]
+    comp_file = Path(d["output"]).name
+    own_path = d.get("own_output", "docs/ours.html")
+    own_file = Path(own_path).name
+    own_label = d.get("own_label", "Our ads")
+    is_own = page == "own"
+    tabs = ""
+    if cfg.get("own"):
+        on_comp, on_own = ("", ' class="on"') if is_own else (' class="on"', "")
+        tabs = (f'<nav class="tabs glass"><a href="{comp_file}"{on_comp}>Competitors</a>'
+                f'<a href="{own_file}"{on_own}>{escape(own_label)}</a></nav>')
+    if is_own:
+        eyebrow, h1 = "Quality check", "Our ads, scored the same way."
+        lede = (f"{escape(own_label)}'s own active ads, run through the exact same score as competitors and ranked only "
+                "against each other. If the top of this list matches our real top performers in Ads Manager, "
+                "the competitor ranking can be trusted.")
+    else:
+        eyebrow, h1 = "Creative intelligence", "Winning competitor ads, ranked."
+        lede = ("The competitor ads Meta is pushing hardest right now: UGC, long-form and static. "
+                "Filter by type, study the top three, replicate the hooks.")
+    html = (html.replace("__OWNLABEL__", json.dumps(own_label)).replace("__TABS__", tabs).replace("__EYEBROW__", eyebrow).replace("__H1__", h1)
+            .replace("__LEDE__", lede))
+    out = Path(own_path if is_own else d["output"])
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(html, encoding="utf-8")
     return str(out)

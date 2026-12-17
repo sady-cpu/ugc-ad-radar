@@ -47,17 +47,22 @@ def main():
             a["prev_rank"] = prev.get(a["ad_id"])
             a["is_new"] = bool(prev) and a["ad_id"] not in prev
             a.setdefault("ad_types", adtypes.tag(a, cfg))
-        out = dashboard.render(ranked, {
-            "run_date": day, "source": cfg["source"], "scanned": seen, "failures": [],
-            "claude": any(a.get("method") == "claude" for a in ranked),
-        }, cfg)
-        log.info("Redrew %s from the %s run (%d ads)", out, day, len(ranked))
+        comp = [a for a in ranked if not a.get("own")]
+        own = [a for a in ranked if a.get("own")]
+        meta = {"run_date": day, "source": cfg["source"], "failures": [],
+                "claude": any(a.get("method") == "claude" for a in ranked)}
+        dashboard.save_static_images(comp, os.path.dirname(cfg["dashboard"]["output"]) or ".")
+        out = dashboard.render(comp, {**meta, "scanned": seen}, cfg)
+        log.info("Redrew %s from the %s run (%d ads)", out, day, len(comp))
+        if cfg.get("own"):
+            out = dashboard.render(own, {**meta, "scanned": len(own)}, cfg, page="own")
+            log.info("Redrew %s from the %s run (%d ads)", out, day, len(own))
         return
 
     # 1. fetch
     all_ads, failures = [], []
     saved = json.load(open(args.from_json)) if args.from_json else None
-    for comp in cfg["competitors"]:
+    for comp in cfg["competitors"] + [{**o, "own": True} for o in cfg.get("own") or []]:
         try:
             ads = (sources.normalise_apify(saved.get(comp["name"], []), comp) if saved
                    else sources.fetch(comp, cfg))
@@ -65,6 +70,9 @@ def main():
             if comp["name"].startswith("Page ") and ads and ads[0]["page_name"]:
                 for a in ads:
                     a["competitor"] = ads[0]["page_name"]
+            if comp.get("own"):
+                for a in ads:
+                    a["own"] = True
             log.info("%s: %d active ads", comp["name"], len(ads))
             all_ads += ads
         except Exception as e:
@@ -104,24 +112,39 @@ def main():
             counts[t] = counts.get(t, 0) + 1
     log.info("%d ads scanned: %s", len(cands), ", ".join(f"{n} {t}" for t, n in counts.items()))
 
-    # 4. score, rank, history
+    # 4. score, rank, history. Our own ads are scored in a separate pool so they never change
+    #    the competitor percentiles, and every one of them is kept for the quality-check tab.
+    own_cands = [a for a in cands if a.get("own")]
+    cands = [a for a in cands if not a.get("own")]
     rank.score(cands, cfg["ranking"]["weights"], today)
     ranked = rank.rank(cands, cfg["ranking"]["top_n"])
+    own_ranked = []
+    if own_cands:
+        rank.score(own_cands, cfg["ranking"]["weights"], today)
+        own_ranked = rank.rank(own_cands, len(own_cands))
     db.upsert_ads(all_ads, today.isoformat())
     prev = db.previous_ranks(today.isoformat())
-    for a in ranked:
+    for a in ranked + own_ranked:
         a["prev_rank"] = prev.get(a["ad_id"])
         a["is_new"] = bool(prev) and a["ad_id"] not in prev
-    db.save_ranking(ranked, today.isoformat())
+    db.save_ranking(ranked + own_ranked, today.isoformat())
     db.save_run(today.isoformat(), len(cands))
 
-    # 5. dashboard
+    # 5. dashboard (static images are saved next to it for the Recreate button)
+    dashboard.save_static_images(ranked, os.path.dirname(cfg["dashboard"]["output"]) or ".")
     out = dashboard.render(ranked, {
         "run_date": today.isoformat(), "source": cfg["source"], "scanned": len(cands),
         "failures": failures, "claude": bool(os.environ.get("ANTHROPIC_API_KEY")) and cfg["ugc"]["use_claude"],
     }, cfg)
     log.info("Dashboard written to %s (%d ads)%s", out, len(ranked),
              f" — fetch failed for: {', '.join(failures)}" if failures else "")
+    if cfg.get("own"):
+        out = dashboard.render(own_ranked, {
+            "run_date": today.isoformat(), "source": cfg["source"], "scanned": len(own_cands),
+            "failures": [f for f in failures if f in {o["name"] for o in cfg["own"]}],
+            "claude": bool(os.environ.get("ANTHROPIC_API_KEY")) and cfg["ugc"]["use_claude"],
+        }, cfg, page="own")
+        log.info("Own-ads tab written to %s (%d ads)", out, len(own_ranked))
 
 
 if __name__ == "__main__":
