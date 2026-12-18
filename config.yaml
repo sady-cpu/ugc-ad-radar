@@ -27,6 +27,29 @@ own:
   - name: Coverd Packs
     url: "https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=US&is_targeted_country=false&media_type=all&search_type=page&sort_data[direction]=desc&sort_data[mode]=total_impressions&view_all_page_id=1409442175581456"
 
+# Our brand, used by the Recreate button on static ads: competitor offers, product claims,
+# logos and fonts get swapped for these. Edit freely; it's picked up on the next redraw.
+brand:
+  name: Coverd Packs
+  tagline: "We've got you Coverd."
+  what: "An app where you rip real trading card packs and every card you pull is yours: keep it, ship it home, or sell it back instantly."
+  usps:
+    - "Real graded cards and sealed packs, ripped instantly with transparent odds"
+    - "100% instant buyback: sell any card back for cash the second you pull it"
+    - "Keep it, ship it home, or sell it back"
+    - "Packs from $1"
+    - "A shot at cards worth 1,000x the pack price"
+  offers:                        # current offers; remove ones that have ended
+    - "First-pack guarantee: your first pack ($1–$25) is guaranteed to pull a real graded card worth at least what you paid"
+    - "Packsmas (seasonal, Dec): 15% off select packs every day 4–7 PM ET"
+  themes:
+    - "Pokémon, One Piece, Dragon Ball, football, basketball and soccer cards"
+    - "The rip: the last-card flip, PSA 10 slabs, big pulls"
+    - "A safety net: you can't lose on your first rip"
+  logo: "the Coverd Packs logo (attach it with the image)"
+  fonts: ""                      # our typeface(s), e.g. "Inter Black for headlines"; blank = generic heavy sans
+  colors: ""                     # our palette, e.g. "#0B0F14, #A9E4D4"; blank = keep the ad's colour energy
+
 # "apify"    — any country incl. US. Needs APIFY_TOKEN.
 # "meta_api" — Meta's official API. Needs META_ACCESS_TOKEN. Only returns commercial ads that
 #              reached the EU/UK, so it is NOT useful for US-only advertisers.
