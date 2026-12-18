@@ -503,21 +503,43 @@ function openAd(id){
   document.getElementById("mx").onclick=closeAd;
   scrim.classList.add("open"); document.body.style.overflow="hidden";
 }
-const OWN = __OWNLABEL__;
+const BR = Object.assign({name:"Coverd Packs", usps:[], offers:[], themes:[]}, D.brand||{});
 function rcPrompt(a){
+  const c=a.competitor, B=BR, pos=n=>/s$/i.test(n)?n+"'":n+"'s", li=xs=>(xs||[]).map(x=>`  - ${x}`).join("\n");
   const copy=(a.body||a.title||"").replace(/\s+/g," ").trim().slice(0,500);
-  return `Recreate the attached ad image as a static ad for Coverd Packs.
+  return `Recreate the attached ad as a ${B.name} static ad.
 
-Keep the concept exactly: same layout, composition, visual hierarchy, text placement, colour energy and hook. Change only the brand and the words.
+Goal: keep the FORMAT that's performing, replace everything that belongs to ${c} with ${pos(B.name)} own offers, claims and branding.
 
-About Coverd Packs: an app where you rip card packs and pull real trading cards (Pokémon, One Piece, Dragon Ball, soccer), with 100% instant buyback on every card.
+KEEP (the format)
+- Layout, composition, visual hierarchy, text placement and relative text sizes
+- The kind of imagery (e.g. slabbed card in hand, pack art, phone/app screen, reaction shot) and the colour energy
+- The hook's structure (bold claim, question, comparison, testimonial, countdown…)
 
-Swap:
-- ${a.competitor}'s name, logo, app screens and promo codes → Coverd Packs (no promo code)
-- Headline and on-image text → rewrite for Coverd Packs in the same structure and length
+REPLACE (the substance)
+1. Offers and product claims. Find every ${c} offer, promo, guarantee, price point, odds or value claim, and every claim about how their product works (buyback, shipping, vaulting, refunds, codes). Remove each one and put the closest ${B.name} parallel in its place, using only what's listed below. If there's no parallel, drop it. Never carry over a ${c} claim or number.
+   Typical swaps:
+   - Welcome / first-purchase / risk-free offer → our first-pack guarantee
+   - Buyback, sell-back, cash-out claims → 100% instant buyback
+   - Price points → packs from $1
+   - Odds, hit-rate or "big pull" claims → transparent odds, a shot at 1,000x the pack
+   - Shipping / vault claims → keep it, ship it home, or sell it back
+   - Promo codes → remove (we don't use one)
+2. Logos, packaging and brand marks. Remove ${pos(c)} name, logo, pack wrappers and packaging, app screenshots, mascots and brand-specific graphics. Any pack shown becomes a ${B.name} pack. Use ${B.logo||`the ${B.name} logo`} in the same position and size. Any app UI shown should look like ${B.name}, not ${c}.
+3. Fonts. Don't reuse ${pos(c)} typeface or any distinctive custom lettering. Set all text in ${B.fonts||"a clean, heavy sans-serif"} at the same sizes and weights${B.colors?`, using our colours: ${B.colors}`:""}.
+4. Copy. Rewrite the headline and every line of on-image text for ${B.name}, in the same structure, length and tone.
+
+${B.name.toUpperCase()}
+- What it is: ${B.what||""}${B.tagline?`\n- Tagline: ${B.tagline}`:""}
+- USPs:
+${li(B.usps)}
+- Current offers:
+${li(B.offers)}
+- Themes to lean on:
+${li(B.themes)}
 
 Size: 1080×1350 (4:5).
-${copy?`\nOriginal ad copy, for reference only (don't reuse ${a.competitor} wording):\n"${copy}"`:""}`;
+${copy?`\n${pos(c)} ad copy, so you can spot their offers and claims (don't reuse any of it):\n"${copy}"`:""}`;
 }
 function openRecreate(id){
   const a=D.ads.find(x=>x.ad_id===id); if(!a) return;
@@ -525,7 +547,7 @@ function openRecreate(id){
   modal.innerHTML = `
     <div class="mplayer">${src?`<img src="${esc(src)}" referrerpolicy="no-referrer" alt="">`:`<div class="ph">No image saved for this ad.</div>`}</div>
     <div class="mside">
-      <div class="mtop"><div><div style="font-weight:600">Recreate for ${esc(OWN==="Coverd"?"Coverd Packs":OWN)}</div>
+      <div class="mtop"><div><div style="font-weight:600">Recreate for ${esc(BR.name)}</div>
         <div style="font-size:12px;color:var(--color-faint)">${esc(a.competitor)} static · score ${fmt(a.score)}</div></div>
         <button class="x" id="mx" aria-label="Close">×</button></div>
       <div class="rcnote">1. Copy or download the image. 2. Copy the prompt. 3. Paste both into your image tool (ChatGPT, Higgsfield, Figma AI…).</div>
@@ -610,7 +632,7 @@ def save_static_images(ads: list[dict], out_dir: str, per_group: int = 3) -> Non
 
 def render(ranked: list[dict], meta: dict, cfg: dict, page: str = "competitors") -> str:
     ads = [{k: (str(v) if k == "start_date" else v) for k, v in a.items()} for a in ranked]
-    data = {"ads": ads, **meta, "weights": cfg["ranking"]["weights"], "page": page}
+    data = {"ads": ads, **meta, "weights": cfg["ranking"]["weights"], "page": page, "brand": cfg.get("brand") or {}}
     blob = json.dumps(data, default=str).replace("</", "<\\/")
     method = ("Claude reads each video's thumbnail and copy (cached per ad)"
               if meta.get("claude") else "text heuristic on ad copy (set ANTHROPIC_API_KEY for visual checks)")
@@ -644,7 +666,7 @@ def render(ranked: list[dict], meta: dict, cfg: dict, page: str = "competitors")
         eyebrow, h1 = "Creative intelligence", "Winning competitor ads, ranked."
         lede = ("The competitor ads Meta is pushing hardest right now: UGC, long-form and static. "
                 "Filter by type, study the top three, replicate the hooks.")
-    html = (html.replace("__OWNLABEL__", json.dumps(own_label)).replace("__TABS__", tabs).replace("__EYEBROW__", eyebrow).replace("__H1__", h1)
+    html = (html.replace("__TABS__", tabs).replace("__EYEBROW__", eyebrow).replace("__H1__", h1)
             .replace("__LEDE__", lede))
     out = Path(own_path if is_own else d["output"])
     out.parent.mkdir(parents=True, exist_ok=True)
